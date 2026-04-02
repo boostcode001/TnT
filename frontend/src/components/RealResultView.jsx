@@ -196,33 +196,33 @@ function ThumbnailHoverCard({ s, pos, rank, title }) {
           <div className="flex flex-col gap-0.5">
             <div className="flex justify-between text-[11px]">
               <span className="text-[#a89880]">내용 적합성</span>
-              <span className="text-green-400 font-semibold">50%</span>
+              <span className="text-green-400 font-semibold">{Math.round(Math.min((s.clip_score||0)/30,1)*50)}/50</span>
             </div>
             <div className="text-[10px] text-[#5a5048]">CLIP 모델 — 영상 전체 대표도</div>
             <div className="w-full h-1 bg-[#2e2b24] rounded-full">
-              <div className="h-full rounded-full bg-green-400/60" style={{ width: '50%' }} />
+              <div className="h-full rounded-full bg-green-400/60" style={{ width: `${Math.min((s.clip_score||0)/30,1)*50}%` }} />
             </div>
           </div>
 
           <div className="flex flex-col gap-0.5">
             <div className="flex justify-between text-[11px]">
               <span className="text-[#a89880]">시각적 임팩트</span>
-              <span className="text-yellow-400 font-semibold">40%</span>
+              <span className="text-yellow-400 font-semibold">{Math.round(Math.min((s.importance_score||0)/20,1)*40)}/40</span>
             </div>
             <div className="text-[10px] text-[#5a5048]">움직임 · 장면 변화 · 대비</div>
             <div className="w-full h-1 bg-[#2e2b24] rounded-full">
-              <div className="h-full rounded-full bg-yellow-400/60" style={{ width: '40%' }} />
+              <div className="h-full rounded-full bg-yellow-400/60" style={{ width: `${Math.min((s.importance_score||0)/20,1)*40}%` }} />
             </div>
           </div>
 
           <div className="flex flex-col gap-0.5">
             <div className="flex justify-between text-[11px]">
               <span className="text-[#a89880]">OCR 정보 전달력</span>
-              <span className="text-[#d4a843] font-semibold">10%</span>
+              <span className="text-[#d4a843] font-semibold">{Math.round(Math.min((s.ocr_count||0)/50,1)*10)}/10</span>
             </div>
             <div className="text-[10px] text-[#5a5048]">화면 내 텍스트 분석</div>
             <div className="w-full h-1 bg-[#2e2b24] rounded-full">
-              <div className="h-full rounded-full bg-[#d4a843]/60" style={{ width: '10%' }} />
+              <div className="h-full rounded-full bg-[#d4a843]/60" style={{ width: `${Math.min((s.ocr_count||0)/50,1)*10}%` }} />
             </div>
           </div>
         </div>
@@ -361,17 +361,6 @@ function ThumbnailActions({ s, thumbnailUrl, onRenamePropose }) {
           className={thumbnailUrl ? btnCls : btnDisabledCls}
         >
           {thumbnailUrl ? '💾 저장' : '준비 중'}
-        </button>
-        <button
-          onClick={() => setIsPublic((v) => !v)}
-          className={[
-            'flex-1 py-1.5 rounded-lg text-[11px] border transition-colors',
-            isPublic
-              ? 'bg-[#b5832a]/20 border-[#b5832a]/60 text-[#d4a843]'
-              : 'bg-[#2a2720] border-[#3a3630] text-[#a89880] hover:border-[#b5832a]/60 hover:text-[#d4a843]',
-          ].join(' ')}
-        >
-          {isPublic ? '🌐 공개중' : '🔒 비공개'}
         </button>
         <button
           onClick={() => thumbnailUrl && setCustomNameOpen((v) => !v)}

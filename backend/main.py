@@ -27,3 +27,9 @@ app.include_router(analysis.router, prefix="/api/v1", tags=["analysis"])
 async def index():
     # 헬스체크 용도 — 서버 동작 확인
     return {"status": "online", "message": "TnT API Server is running"}
+
+# 정적 파일 서빙
+import os
+from fastapi.staticfiles import StaticFiles
+os.makedirs("/app/static/thumbnails", exist_ok=True)
+app.mount("/static", StaticFiles(directory="/app/static"), name="static")

@@ -13,9 +13,11 @@ function ResultHeader({ project, resultData }) {
         <span className={`px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
           project.status === 'failed'
             ? 'bg-red-500/20 text-red-400'
-            : 'bg-green-500/20 text-green-400'
+            : resultData
+              ? 'bg-green-500/20 text-green-400'
+              : 'bg-yellow-500/20 text-yellow-400'
         }`}>
-          {project.status === 'failed' ? '❌ 분석 실패' : '✅ 분석 완료'}
+          {project.status === 'failed' ? '❌ 분석 실패' : resultData ? '✅ 분석 완료' : '⏳ 분석 중'}
         </span>
       </div>
       {resultData && (

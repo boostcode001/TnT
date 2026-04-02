@@ -9,3 +9,14 @@ python-multipart
 celery
 redis
 pymongo
+opencv-python-headless
+numpy
+Pillow
+scenedetect[opencv]==0.6.1
+easyocr
+lightgbm
+joblib
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+torchaudio==2.5.1+cu121
+git+https://github.com/openai/CLIP.git
