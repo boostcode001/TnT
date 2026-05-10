@@ -28,8 +28,8 @@ const FAQS = [
 // ── 공통 섹션 래퍼 ─────────────────────────────────────────
 function Section({ title, children }) {
   return (
-    <div className="bg-[#2a2720]/50 rounded-2xl p-6 mb-4">
-      <h2 className="text-sm font-semibold text-[#a89880] uppercase tracking-wider mb-4">
+    <div className="bg-[var(--color-tnt-surface)]/50 rounded-2xl p-6 mb-4">
+      <h2 className="text-base font-semibold text-[var(--color-tnt-text-muted)] uppercase tracking-wider mb-4">
         {title}
       </h2>
       {children}
@@ -44,10 +44,10 @@ function FaqItem({ q, a }) {
     <div className="rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 text-left text-sm text-[#e8e0cc] hover:bg-[#35312a] transition-colors rounded-xl"
+        className="w-full flex items-center justify-between px-4 py-3 text-left text-base text-[var(--color-tnt-text)] hover:bg-[var(--color-tnt-border)] transition-colors rounded-xl"
       >
         <span>{q}</span>
-        <span className={`text-[#7a6e5e] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+        <span className={`text-[var(--color-tnt-text-faint)] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
           ▾
         </span>
       </button>
@@ -57,7 +57,7 @@ function FaqItem({ q, a }) {
           open ? 'max-h-40' : 'max-h-0',
         ].join(' ')}
       >
-        <p className="px-4 py-3 text-sm text-[#a89880] bg-[#2a2720]/50 rounded-b-xl">
+        <p className="px-4 py-3 text-base text-[var(--color-tnt-text-muted)] bg-[var(--color-tnt-surface)]/50 rounded-b-xl">
           {a}
         </p>
       </div>
@@ -69,7 +69,7 @@ function FaqItem({ q, a }) {
 export default function HelpPage() {
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl font-bold text-[#f0ead8] mb-6">도움말</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-tnt-text)] mb-6">도움말</h1>
 
       {/* 섹션 1 — 사용 방법 */}
       <Section title="TnT 사용 방법">
@@ -77,16 +77,16 @@ export default function HelpPage() {
           {STEPS.map((step, i) => (
             <div
               key={i}
-              className="bg-[#211f1a] rounded-xl p-4 flex flex-col gap-3"
+              className="bg-[var(--color-tnt-surface)] rounded-xl p-4 flex flex-col gap-3"
             >
               <div className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#b5832a] text-[#f0ead8] text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[var(--color-tnt-accent)] text-[var(--color-tnt-text)] text-sm font-bold flex items-center justify-center shrink-0">
                   {i + 1}
                 </span>
-                <span className="text-sm font-semibold text-[#f0ead8]">{step.title}</span>
+                <span className="text-base font-semibold text-[var(--color-tnt-text)]">{step.title}</span>
               </div>
-              <span className="text-2xl">{step.emoji}</span>
-              <p className="text-xs text-[#a89880] leading-relaxed">{step.desc}</p>
+              <span className="text-4xl">{step.emoji}</span>
+              <p className="text-sm text-[var(--color-tnt-text-muted)] leading-relaxed">{step.desc}</p>
             </div>
           ))}
         </div>
@@ -103,24 +103,24 @@ export default function HelpPage() {
 
       {/* 섹션 3 — 문의 */}
       <Section title="문의">
-        <p className="text-sm text-[#a89880] mb-3">
+        <p className="text-base text-[var(--color-tnt-text-muted)] mb-3">
           추가 문의사항은 팀에게 연락주세요.
         </p>
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-[#7a6e5e] w-16">이메일</span>
+          <div className="flex items-center gap-2 text-base">
+            <span className="text-[var(--color-tnt-text-faint)] w-16">이메일</span>
             <a
               href="mailto:team@tnt.dev"
-              className="text-[#d4a843] hover:text-[#e0bc6a] transition-colors"
+              className="text-[var(--color-tnt-accent-strong)] hover:text-[var(--color-tnt-accent-strong)] transition-colors"
             >
               team@tnt.dev
             </a>
           </div>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-[#7a6e5e] w-16">GitHub</span>
+          <div className="flex items-center gap-2 text-base">
+            <span className="text-[var(--color-tnt-text-faint)] w-16">GitHub</span>
             <a
               href="#"
-              className="text-[#d4a843] hover:text-[#e0bc6a] transition-colors"
+              className="text-[var(--color-tnt-accent-strong)] hover:text-[var(--color-tnt-accent-strong)] transition-colors"
             >
               github.com/tnt-project
             </a>

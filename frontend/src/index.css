@@ -1,5 +1,27 @@
 @import "tailwindcss";
+
+@theme {
+  /* TnT 라이트 톤 색 별칭 */
+  --color-tnt-bg: #e7e5e4;            /* 페이지 배경 (stone-50) */
+  --color-tnt-surface: #f5f5f4;        /* 카드/패널/모달 (white) */
+  --color-tnt-surface-alt: #e7e5e4;    /* 살짝 다른 표면 (stone-100) */
+  --color-tnt-border: #d6d3d1;         /* 테두리 (stone-200) */
+  --color-tnt-border-strong: #a8a29e;  /* 강한 테두리 (stone-300) */
+  --color-tnt-text: #1c1917;           /* 본문 텍스트 (stone-900) */
+  --color-tnt-text-muted: #57534e;     /* 보조 텍스트 (stone-600) */
+  --color-tnt-text-faint: #78716c;     /* 약한 텍스트 (stone-500) */
+  --color-tnt-text-disabled: #a8a29e;  /* 비활성 텍스트 (stone-400) */
+  --color-tnt-accent: oklch(0.55 0.13 250);          /* 액센트 (블루) */
+  --color-tnt-accent-strong: oklch(0.45 0.12 250);   /* 진한 액센트 (호버) */
+  --color-tnt-success: #059669;        /* 성공 (emerald-600) */
+  --color-tnt-warning: #d97706;        /* 경고 (amber-600) */
+  --color-tnt-danger: #dc2626;         /* 위험 (red-600) */
+}
 @custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  font-size: 200%;
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-6px); }
@@ -22,3 +44,32 @@
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #3a3630; border-radius: 3px; }
+
+/* 라이트 톤 기본값 */
+body {
+  background-color: var(--color-tnt-bg);
+  color: var(--color-tnt-text);
+}
+
+/* ── 다크 모드 변수 세트 (크롬 다크 톤) ───────────── */
+html.dark {
+  --color-tnt-bg: #202124;
+  --color-tnt-surface: #292a2d;
+  --color-tnt-surface-alt: #35363a;
+  --color-tnt-border: #3c4043;
+  --color-tnt-border-strong: #5f6368;
+  --color-tnt-text: #e8eaed;
+  --color-tnt-text-muted: #9aa0a6;
+  --color-tnt-text-faint: #80868b;
+  --color-tnt-text-disabled: #5f6368;
+  --color-tnt-accent: #8ab4f8;
+  --color-tnt-accent-strong: #aecbfa;
+  --color-tnt-success: #81c995;
+  --color-tnt-warning: #fdd663;
+  --color-tnt-danger: #f28b82;
+}
+
+/* 테마 전환 시 모든 요소 동시 페인팅 */
+*, *::before, *::after {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}

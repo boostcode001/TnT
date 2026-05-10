@@ -4,7 +4,7 @@ import { Loader } from "lucide-react";
 import { getJobStatusAPI, getJobResultAPI } from "../api/index";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import ImageSet from "../components/ImageSet";
-import RealResultView from "../components/RealResultView";
+import RealResultView from "../components/RealResultViewV3";
 
 // 무한 폴링 방지: 최대 60회(약 2분) 이후 타임아웃 처리
 const MAX_POLL_COUNT = 60;
@@ -78,19 +78,19 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
   return (
     <div className="flex flex-col gap-4">
       {/* 채팅 형태 UI: 상단은 유저 질문, 하단은 AI 응답 */}
-      <div className="bg-[#201e19] rounded-2xl border border-[#2e2b24] overflow-hidden">
+      <div className="bg-[var(--color-tnt-surface)] rounded-2xl border border-[var(--color-tnt-border)] overflow-hidden">
         {/* 유저 질문 영역 */}
-        <div className="py-3.5 px-5 border-b border-[#2e2b24]">
+        <div className="py-2 px-3 border-b border-[var(--color-tnt-border)]">
           <div className="flex gap-2.5 items-center">
-            <div className="w-[26px] h-[26px] rounded-full bg-[#b5832a] flex items-center justify-center text-[11px] font-bold shrink-0 text-[#1a1814]">U</div>
-            <p className="text-[#d4cab4] text-sm">{workTitle} 분석 결과를 보여줘</p>
+            <div className="w-5 h-5 rounded-full bg-[var(--color-tnt-accent)] flex items-center justify-center text-[22px] font-bold shrink-0 text-[var(--color-tnt-bg)]">U</div>
+            <p className="text-[var(--color-tnt-text)] text-xs">{workTitle} 분석 결과를 보여줘</p>
           </div>
         </div>
 
         {/* AI 응답 영역 */}
-        <div className="py-3.5 px-5">
+        <div className="py-2 px-3">
           <div className="flex gap-2.5 items-start">
-            <div className="w-[26px] h-[26px] rounded-full bg-gradient-to-br from-[#b5832a] to-[#7a4f1a] flex items-center justify-center text-[11px] font-bold shrink-0 text-[#f0ead8]">G</div>
+            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[var(--color-tnt-accent)] to-[var(--color-tnt-accent-strong)] flex items-center justify-center text-[22px] font-bold shrink-0 text-[var(--color-tnt-text)]">G</div>
 
             <div className="flex-1">
               {/* 분석 중: 파이프라인 단계 표시 + 스켈레톤 */}
@@ -98,8 +98,8 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
                 <div className="flex flex-col gap-3.5">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2.5">
-                      <Loader size={16} className="text-[#b5832a] animate-spin shrink-0" />
-                      <p className="text-[#a89880] text-[13px]">
+                      <Loader size={16} className="text-[var(--color-tnt-accent)] animate-spin shrink-0" />
+                      <p className="text-[var(--color-tnt-text-muted)] text-xs">
                         {jobId && pipelineStep
                           ? stepLabel[pipelineStep] || "잠시만 기다려주세요..."
                           : "최적의 썸네일과 제목을 구상하고 있어요 💭"}
@@ -115,9 +115,9 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
                               key={step}
                               className={[
                                 'flex-1 h-1 rounded-full transition-all duration-500',
-                                isDone ? 'bg-[#b5832a]' :
-                                isActive ? 'bg-[#b5832a]/50 animate-pulse' :
-                                'bg-[#2e2b24]',
+                                isDone ? 'bg-[var(--color-tnt-accent)]' :
+                                isActive ? 'bg-[var(--color-tnt-accent)]/50 animate-pulse' :
+                                'bg-[var(--color-tnt-border)]',
                               ].join(' ')}
                             />
                           );
@@ -130,20 +130,20 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
               )}
 
               {status === "failed" && (
-                <p className="text-red-400 text-[13px]">분석 중 오류가 발생했습니다.</p>
+                <p className="text-red-500 text-xs">분석 중 오류가 발생했습니다.</p>
               )}
 
               {status === "done" && (
                 result ? (
                   // 실제 분석 결과가 있으면 RealResultView로 렌더링
                   <div className="flex flex-col gap-3.5">
-                    <p className="text-[#a89880] text-[13px] leading-relaxed">분석이 완료되었습니다.</p>
+                    <p className="text-[var(--color-tnt-text-muted)] text-xs leading-relaxed">분석이 완료되었습니다.</p>
                     <RealResultView result={result} />
                   </div>
                 ) : (
                   // jobId가 없는 목 모드 — ImageSet 5개로 플레이스홀더 표시
                   <div className="flex flex-col gap-3.5" style={{ animation: "fadeIn 0.4s ease" }}>
-                    <p className="text-[#a89880] text-[13px] leading-relaxed">분석이 완료되었습니다. 이미지별로 차트와 제목을 설정할 수 있습니다.</p>
+                    <p className="text-[var(--color-tnt-text-muted)] text-xs leading-relaxed">분석이 완료되었습니다. 이미지별로 차트와 제목을 설정할 수 있습니다.</p>
                     {[1, 2, 3, 4, 5].map((i) => (
                       <ImageSet key={i} index={i} workTitle={workTitle} />
                     ))}

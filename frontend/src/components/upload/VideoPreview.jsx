@@ -140,17 +140,17 @@ export default function VideoPreview({ file, onReset }) {
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <div>
-              <p className="text-xs text-[#7a6e5e] mb-1">파일명</p>
-              <p className="text-sm text-[#e8e0cc] font-medium break-all leading-relaxed">
+              <p className="text-sm text-[var(--color-tnt-text-faint)] mb-1">파일명</p>
+              <p className="text-base text-[var(--color-tnt-text)] font-medium break-all leading-relaxed">
                 {file.name}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#7a6e5e] mb-1">파일 크기</p>
-              <p className={`text-sm font-medium ${overSize ? 'text-red-400' : 'text-[#e8e0cc]'}`}>
+              <p className="text-sm text-[var(--color-tnt-text-faint)] mb-1">파일 크기</p>
+              <p className={`text-base font-medium ${overSize ? 'text-red-400' : 'text-[var(--color-tnt-text)]'}`}>
                 {toMB(file.size)} MB
                 {overSize && (
-                  <span className="ml-2 text-xs font-normal">
+                  <span className="ml-2 text-sm font-normal">
                     ⚠️ 500MB를 초과합니다
                   </span>
                 )}
@@ -160,13 +160,13 @@ export default function VideoPreview({ file, onReset }) {
 
           <div className="flex flex-col gap-2 mt-auto">
             {/* 알림 토글 배너 */}
-            <div className="bg-[#2a1f0a] border border-[#b5832a]/40 rounded-xl p-4 mb-3 flex flex-col gap-1">
+            <div className="bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-accent)]/40 rounded-xl p-4 mb-3 flex flex-col gap-1">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-base shrink-0">🔔</span>
+                  <span className="text-lg shrink-0">🔔</span>
                   <div>
-                    <p className="text-[#e8e0cc] text-sm font-medium">분석 완료 알림</p>
-                    <p className="text-[#7a6e5e] text-xs mt-0.5">분석이 끝나면 브라우저 알림으로 알려드립니다</p>
+                    <p className="text-[var(--color-tnt-text)] text-base font-medium">분석 완료 알림</p>
+                    <p className="text-[var(--color-tnt-text-faint)] text-sm mt-0.5">분석이 끝나면 브라우저 알림으로 알려드립니다</p>
                   </div>
                 </div>
                 {/* 토글 스위치 */}
@@ -177,7 +177,7 @@ export default function VideoPreview({ file, onReset }) {
                   onClick={() => handleToggle(!notifyEnabled)}
                   className={[
                     'relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0',
-                    notifyEnabled ? 'bg-[#b5832a]' : 'bg-[#3a3630]',
+                    notifyEnabled ? 'bg-[var(--color-tnt-accent)]' : 'bg-[var(--color-tnt-border)]',
                   ].join(' ')}
                 >
                   <span
@@ -189,30 +189,30 @@ export default function VideoPreview({ file, onReset }) {
                 </button>
               </div>
               {notifyDeniedMsg && (
-                <p className="text-[#d4a843] text-[11px] mt-1 pl-8">브라우저 설정에서 알림을 허용해주세요</p>
+                <p className="text-[var(--color-tnt-accent-strong)] text-[22px] mt-1 pl-8">브라우저 설정에서 알림을 허용해주세요</p>
               )}
             </div>
 
             {/* 사용자 지정 프롬프트 패널 */}
-            <div className="border border-[#3a3630] rounded-xl overflow-hidden mb-2">
+            <div className="border border-[var(--color-tnt-border)] rounded-xl overflow-hidden mb-2">
               <button
                 type="button"
                 onClick={() => setIsCustomOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-[#211f1a] hover:bg-[#2a2720] transition-colors"
+                className="w-full flex items-center justify-between px-4 py-3 bg-[var(--color-tnt-surface)] hover:bg-[var(--color-tnt-surface)] transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-[#d4a843] text-sm">✦</span>
-                  <span className="text-[#e8e0cc] text-sm font-medium">사용자 지정 프롬프트</span>
+                  <span className="text-[var(--color-tnt-accent-strong)] text-base">✦</span>
+                  <span className="text-[var(--color-tnt-text)] text-base font-medium">사용자 지정 프롬프트</span>
                   {customPrompt && (
-                    <span className="text-[11px] text-[#b5832a] bg-[#b5832a]/10 px-2 py-0.5 rounded-full">적용됨</span>
+                    <span className="text-[22px] text-[var(--color-tnt-accent)] bg-[var(--color-tnt-accent)]/10 px-2 py-0.5 rounded-full">적용됨</span>
                   )}
                 </div>
-                <span className="text-[#7a6e5e] text-xs">{isCustomOpen ? '▲' : '▼'}</span>
+                <span className="text-[var(--color-tnt-text-faint)] text-sm">{isCustomOpen ? '▲' : '▼'}</span>
               </button>
 
               {isCustomOpen && (
-                <div className="flex flex-col gap-2.5 px-4 py-3 bg-[#1a1814]">
-                  <p className="text-[11px] text-[#7a6e5e] leading-relaxed">
+                <div className="flex flex-col gap-2.5 px-4 py-3 bg-[var(--color-tnt-bg)]">
+                  <p className="text-[22px] text-[var(--color-tnt-text-faint)] leading-relaxed">
                     썸네일 AI 제목 생성 시 반영할 스타일이나 조건을 입력하세요
                   </p>
                   <textarea
@@ -220,7 +220,7 @@ export default function VideoPreview({ file, onReset }) {
                     value={draftPrompt}
                     onChange={(e) => setDraftPrompt(e.target.value)}
                     placeholder="예: 밝고 강렬한 색감, 인물 중심, 한국어 텍스트 포함"
-                    className="bg-[#211f1a] border border-[#3a3630] focus:border-[#b5832a] rounded-lg px-3 py-2 text-xs text-[#e8e0cc] resize-none w-full outline-none transition-colors"
+                    className="bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] focus:border-[var(--color-tnt-accent)] rounded-lg px-3 py-2 text-sm text-[var(--color-tnt-text)] resize-none w-full outline-none transition-colors"
                   />
                   <div className="flex flex-wrap gap-1">
                     {PRESETS.map((tag) => (
@@ -228,7 +228,7 @@ export default function VideoPreview({ file, onReset }) {
                         key={tag}
                         type="button"
                         onClick={() => appendPreset(tag)}
-                        className="text-[11px] px-2 py-1 rounded-md border border-[#3a3630] text-[#a89880] hover:border-[#b5832a] hover:text-[#d4a843] transition-colors"
+                        className="text-[22px] px-2 py-1 rounded-md border border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] hover:border-[var(--color-tnt-accent)] hover:text-[var(--color-tnt-accent-strong)] transition-colors"
                       >
                         {tag}
                       </button>
@@ -238,14 +238,14 @@ export default function VideoPreview({ file, onReset }) {
                     <button
                       type="button"
                       onClick={() => { clearCustomPrompt(); setDraftPrompt(''); }}
-                      className="text-xs text-[#5a5048] hover:text-[#a89880] transition-colors"
+                      className="text-sm text-[var(--color-tnt-text-faint)] hover:text-[var(--color-tnt-text-muted)] transition-colors"
                     >
                       초기화
                     </button>
                     <button
                       type="button"
                       onClick={() => { setCustomPrompt(draftPrompt); setIsCustomOpen(false); }}
-                      className="bg-[#b5832a] hover:bg-[#c99235] text-[#f0ead8] text-xs rounded-lg px-3 py-1.5 transition-colors"
+                      className="bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)] text-sm rounded-lg px-3 py-1.5 transition-colors"
                     >
                       {customPrompt === draftPrompt && customPrompt ? '✓ 적용됨' : '적용'}
                     </button>
@@ -258,10 +258,10 @@ export default function VideoPreview({ file, onReset }) {
               onClick={handleAnalyze}
               disabled={overSize || uploading}
               className={[
-                'w-full py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                'w-full py-2.5 rounded-xl text-base font-semibold transition-colors',
                 overSize || uploading
-                  ? 'bg-[#35312a] text-[#7a6e5e] cursor-not-allowed'
-                  : 'bg-[#b5832a] hover:bg-[#c99235] active:bg-[#9a6e22] text-[#f0ead8]',
+                  ? 'bg-[var(--color-tnt-border)] text-[var(--color-tnt-text-faint)] cursor-not-allowed'
+                  : 'bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] active:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)]',
               ].join(' ')}
             >
               {uploading ? '분석 중...' : '분석 시작하기 🚀'}
@@ -270,13 +270,13 @@ export default function VideoPreview({ file, onReset }) {
             {/* 업로드 진행률 바 */}
             {uploading && (
               <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-xs text-[#a89880]">
+                <div className="flex justify-between text-sm text-[var(--color-tnt-text-muted)]">
                   <span>{uploadProgress >= 100 ? '서버 처리 중...' : '업로드 중...'}</span>
                   <span>{uploadProgress}%</span>
                 </div>
-                <div className="w-full h-1.5 bg-[#2e2b24] rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-[var(--color-tnt-border)] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#b5832a] rounded-full transition-all duration-300"
+                    className="h-full bg-[var(--color-tnt-accent)] rounded-full transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -286,7 +286,7 @@ export default function VideoPreview({ file, onReset }) {
             <button
               type="button"
               onClick={onReset}
-              className="text-sm text-[#7a6e5e] hover:text-[#d4cab4] transition-colors py-1"
+              className="text-base text-[var(--color-tnt-text-faint)] hover:text-[var(--color-tnt-text)] transition-colors py-1"
             >
               다른 파일 선택
             </button>
@@ -295,12 +295,12 @@ export default function VideoPreview({ file, onReset }) {
       </div>
 
       {overSize && (
-        <p className="text-red-400 text-sm flex items-center gap-1.5">
+        <p className="text-red-400 text-base flex items-center gap-1.5">
           <span>⚠️</span> 파일 크기가 500MB를 초과합니다. 다른 파일을 선택해주세요.
         </p>
       )}
       {uploadError && (
-        <p className="text-red-400 text-sm flex items-center gap-1.5">
+        <p className="text-red-400 text-base flex items-center gap-1.5">
           <span>⚠️</span> {uploadError}
         </p>
       )}

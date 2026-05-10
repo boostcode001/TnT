@@ -40,7 +40,7 @@ export default function NotificationPermissionModal({ isOpen, onClose }) {
     >
       <div
         className={[
-          'relative w-full max-w-sm bg-gray-800 rounded-2xl p-8 shadow-2xl mx-4 text-center',
+          'relative w-full max-w-sm bg-tnt-surface rounded-2xl p-8 shadow-2xl mx-4 text-center',
           'transition-all duration-200',
           isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
         ].join(' ')}
@@ -49,16 +49,16 @@ export default function NotificationPermissionModal({ isOpen, onClose }) {
         {phase === 'granted' ? (
           /* 허용 완료 피드백 */
           <div className="flex flex-col items-center gap-3 py-2">
-            <span className="text-4xl">✅</span>
-            <p className="text-base font-semibold text-gray-100">허용됨!</p>
-            <p className="text-sm text-gray-400">분석 완료 시 알림을 보내드릴게요.</p>
+            <span className="text-6xl">✅</span>
+            <p className="text-lg font-semibold text-gray-100">허용됨!</p>
+            <p className="text-base text-gray-400">분석 완료 시 알림을 보내드릴게요.</p>
           </div>
         ) : phase === 'denied' ? (
           /* 거부 안내 */
           <div className="flex flex-col items-center gap-4">
-            <span className="text-4xl">🔕</span>
-            <p className="text-base font-semibold text-gray-100">알림이 차단되었어요</p>
-            <p className="text-sm text-gray-400 leading-relaxed">
+            <span className="text-6xl">🔕</span>
+            <p className="text-lg font-semibold text-gray-100">알림이 차단되었어요</p>
+            <p className="text-base text-gray-400 leading-relaxed">
               브라우저 설정에서 알림을 허용할 수 있어요.
               <br />
               <span className="text-gray-500">
@@ -70,9 +70,9 @@ export default function NotificationPermissionModal({ isOpen, onClose }) {
         ) : (
           /* 기본 질문 */
           <div className="flex flex-col items-center gap-4">
-            <span className="text-4xl">🔔</span>
-            <p className="text-base font-semibold text-gray-100">알림을 허용하시겠어요?</p>
-            <p className="text-sm text-gray-400 leading-relaxed whitespace-pre-line">
+            <span className="text-6xl">🔔</span>
+            <p className="text-lg font-semibold text-gray-100">알림을 허용하시겠어요?</p>
+            <p className="text-base text-gray-400 leading-relaxed whitespace-pre-line">
               {"썸네일 분석이 완료되면 브라우저 알림으로 바로 알려드려요.\n업로드 후 다른 탭으로 이동해도 결과를 놓치지 않을 수 있어요."}
             </p>
             <div className="flex flex-col gap-2 w-full mt-1">
@@ -95,6 +95,6 @@ export default function NotificationPermissionModal({ isOpen, onClose }) {
 }
 
 const btnPrimary =
-  'w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white transition-colors';
+  'w-full py-2.5 rounded-xl text-base font-semibold bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white transition-colors';
 const btnGhost =
-  'w-full py-2.5 rounded-xl text-sm font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200 transition-colors';
+  'w-full py-2.5 rounded-xl text-base font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200 transition-colors';

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from passlib.context import CryptContext
 from app.core.database import db
 from app.core.security import create_access_token, get_current_user
-from app.models.user import LoginRequest, TokenResponse, UserResponse
+from app.models.user import LoginRequest, TokenResponse, UserResponse, ChangePasswordRequest
 from datetime import datetime
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -95,3 +95,35 @@ async def withdraw(current_user: UserResponse = Depends(get_current_user)):
     await db.users.delete_one({"username": current_user.username})
 
     return {"message": "계정이 삭제되었습니다"}
+
+
+# PATCH /auth/change-password — 비밀번호 변경
+@router.patch("/auth/change-password", status_code=200)
+async def change_password(
+    request: ChangePasswordRequest,
+    current_user: UserResponse = Depends(get_current_user)
+):
+    user = await db.users.find_one({"username": current_user.username})
+    if user is None:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다")
+    if not verify_password(request.current_password, user["password"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="현재 비밀번호가 일치하지 않습니다",
+        )
+    if len(request.new_password) < 4:
+        raise HTTPException(
+            status_code=400,
+            detail="새 비밀번호는 4자 이상이어야 합니다",
+        )
+    if request.current_password == request.new_password:
+        raise HTTPException(
+            status_code=400,
+            detail="새 비밀번호가 현재 비밀번호와 같습니다",
+        )
+    new_hash = hash_password(request.new_password)
+    await db.users.update_one(
+        {"username": current_user.username},
+        {"$set": {"password": new_hash, "updated_at": datetime.utcnow()}},
+    )
+    return {"message": "비밀번호가 변경되었습니다"}

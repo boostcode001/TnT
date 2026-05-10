@@ -97,7 +97,7 @@ def run_analysis_pipeline(job_id: str, video_path: str):
 
         # 2단계: 프레임 추출
         col.update_one({"_id": oid}, {"$set": {"pipeline_step": "embedding"}})
-        raw_frames = extract_frames(video_path, scenes)
+        raw_frames = extract_frames(video_path, scenes, output_folder=frames_dir)
 
         os.makedirs(frames_dir, exist_ok=True)
         frame_paths = []

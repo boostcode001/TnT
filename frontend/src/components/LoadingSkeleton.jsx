@@ -7,15 +7,15 @@ export default function LoadingSkeleton() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="bg-[#181819] rounded-[14px] border border-zinc-800 overflow-hidden"
+          className="bg-[var(--color-tnt-bg)] rounded-[14px] border border-zinc-800 overflow-hidden"
           style={{ animation: `pulse-fade 1.5s ease-in-out ${i * 0.2}s infinite` }}
         >
           {/* 이미지 영역 플레이스홀더 */}
-          <div className="w-full h-[200px] bg-[#1e2530]" />
+          <div className="w-full h-[200px] bg-[var(--color-tnt-surface-alt)]" />
           {/* 버튼/인풋 영역 플레이스홀더 */}
           <div className="p-3.5 px-4 flex gap-2.5">
-            <div className="w-[90px] h-7 bg-zinc-800 rounded-[7px]" />
-            <div className="flex-1 h-7 bg-[#1e2020] rounded-[7px]" />
+            <div className="w-[90px] h-7 bg-tnt-surface-alt rounded-[7px]" />
+            <div className="flex-1 h-7 bg-[var(--color-tnt-bg)] rounded-[7px]" />
           </div>
         </div>
       ))}

@@ -27,3 +27,8 @@ class TokenResponse(BaseModel):
 class UserResponse(BaseModel):
     id: str
     username: str
+
+# 비밀번호 변경 요청 바디
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str

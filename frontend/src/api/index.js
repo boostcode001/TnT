@@ -39,3 +39,7 @@ export const claimAnalysisAPI = (jobId, projectName) =>
   client.post("/analysis/claim", null, {
     params: { job_id: jobId, project_name: projectName },
   });
+export const generateTitlesAPI = (jobId, customPrompt) => client.post(`/generate-titles`, { job_id: jobId, custom_prompt: customPrompt });
+
+export const changePasswordAPI = (currentPassword, newPassword) =>
+  client.patch("/auth/change-password", { current_password: currentPassword, new_password: newPassword });

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 import { authAPI } from '../api/auth';
+import useThemeStore from '../store/useThemeStore';
+import PasswordChangeModal from '../components/ui/PasswordChangeModal';
 
 // ── 공통 섹션 래퍼 ─────────────────────────────────────────
 function Section({ title, children }) {
   return (
-    <div className="bg-[#2a2720]/50 rounded-2xl p-6 mb-4">
-      <h2 className="text-sm font-semibold text-[#a89880] uppercase tracking-wider mb-4">
+    <div className="bg-[var(--color-tnt-surface)]/50 rounded-2xl p-6 mb-4">
+      <h2 className="text-base font-semibold text-[var(--color-tnt-text-muted)] uppercase tracking-wider mb-4">
         {title}
       </h2>
       {children}
@@ -19,7 +21,7 @@ function Section({ title, children }) {
 function Toggle({ checked, onChange, label }) {
   return (
     <label className="flex items-center justify-between cursor-pointer group">
-      <span className="text-sm text-[#e8e0cc]">{label}</span>
+      <span className="text-base text-[var(--color-tnt-text)]">{label}</span>
       <button
         type="button"
         role="switch"
@@ -27,7 +29,7 @@ function Toggle({ checked, onChange, label }) {
         onClick={() => onChange(!checked)}
         className={[
           'relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0',
-          checked ? 'bg-[#b5832a]' : 'bg-[#45403a]',
+          checked ? 'bg-[var(--color-tnt-accent)]' : 'bg-[var(--color-tnt-border-strong)]',
         ].join(' ')}
       >
         <span
@@ -44,10 +46,13 @@ function Toggle({ checked, onChange, label }) {
 // ── SettingsPage ───────────────────────────────────────────
 export default function SettingsPage() {
   const { user, logout } = useAuthStore();
+  const themeMode = useThemeStore((s) => s.mode);
+  const setThemeMode = useThemeStore((s) => s.setMode);
   const navigate = useNavigate();
 
   // 계정 정보 편집
   const [editing, setEditing] = useState(false);
+  const [pwdModalOpen, setPwdModalOpen] = useState(false);
 
   const handleSave = () => {
     // TODO: PATCH /api/users/me API 연동
@@ -125,7 +130,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl font-bold text-[#f0ead8] mb-6">설정</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-tnt-text)] mb-6">설정</h1>
 
       {/* 섹션 1 — 계정 정보 */}
       <Section title="계정 정보">
@@ -148,9 +153,9 @@ export default function SettingsPage() {
       <Section title="알림 설정">
         <div className="flex flex-col gap-3">
           {/* 알림 필요 이유 설명 카드 */}
-          <div className="bg-[#211f1a] border border-[#3a3630] rounded-xl p-4 mb-3 flex gap-3">
-            <span className="text-lg shrink-0">🔔</span>
-            <p className="text-[12px] text-[#a89880] leading-relaxed">
+          <div className="bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-xl p-4 mb-3 flex gap-3">
+            <span className="text-xl shrink-0">🔔</span>
+            <p className="text-[24px] text-[var(--color-tnt-text-muted)] leading-relaxed">
               영상 분석은 평균 30~60초 소요됩니다. 알림을 켜두면 분석이 완료됐을 때
               다른 탭에서 작업 중이어도 즉시 알림을 받을 수 있습니다.
             </p>
@@ -166,7 +171,7 @@ export default function SettingsPage() {
               }
             />
             {pushMessage && (
-              <p className="text-xs text-yellow-400 pl-0.5">{pushMessage}</p>
+              <p className="text-sm text-yellow-400 pl-0.5">{pushMessage}</p>
             )}
           </div>
         </div>
@@ -180,7 +185,7 @@ export default function SettingsPage() {
             checked={skipLanding}
             onChange={handleSkipToggle}
           />
-          <p className="text-xs text-[#7a6e5e]">
+          <p className="text-sm text-[var(--color-tnt-text-faint)]">
             켜면 다음 접속부터 시작 화면 없이 바로 대시보드로 이동합니다
           </p>
         </div>
@@ -189,26 +194,56 @@ export default function SettingsPage() {
       {/* 섹션 4 — 테마 */}
       <Section title="테마">
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full bg-[#c99235] ring-2 ring-[#d4a843] ring-offset-2 ring-offset-[#2a2720]" />
-            <span className="text-sm text-[#e8e0cc]">다크 모드 (현재)</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              disabled
-              className="flex items-center gap-3 text-sm text-[#5a5048] cursor-not-allowed"
-            >
-              <div className="w-4 h-4 rounded-full bg-[#45403a]" />
-              라이트 모드 (준비 중)
-            </button>
-          </div>
-          <p className="text-xs text-[#7a6e5e] mt-1">
-            라이트 모드는 추후 업데이트 예정입니다.
-          </p>
+          {[
+            { value: 'light', label: '라이트 모드', desc: '밝은 배경, 검은 글씨' },
+            { value: 'dark',  label: '다크 모드',   desc: '어두운 배경, 밝은 글씨' },
+          ].map((opt) => {
+            const active = themeMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setThemeMode(opt.value)}
+                className={[
+                  'flex items-center gap-3 p-3 rounded-xl border transition-colors text-left',
+                  active
+                    ? 'border-[var(--color-tnt-accent)] bg-[var(--color-tnt-accent)]/10'
+                    : 'border-[var(--color-tnt-border)] hover:border-[var(--color-tnt-border-strong)]',
+                ].join(' ')}
+              >
+                <div className={[
+                  'w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center',
+                  active
+                    ? 'border-[var(--color-tnt-accent)] bg-[var(--color-tnt-accent)]'
+                    : 'border-[var(--color-tnt-border-strong)]',
+                ].join(' ')}>
+                  {active && <div className="w-2 h-2 rounded-full bg-white" />}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm text-[var(--color-tnt-text)] font-medium">
+                    {opt.label}{active && ' (현재)'}
+                  </span>
+                  <span className="text-xs text-[var(--color-tnt-text-faint)]">{opt.desc}</span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </Section>
 
-      {/* 섹션 5 — 계정 관리 */}
+      {/* 섹션 5 — 보안 */}
+      <Section title="보안">
+        <div className="flex gap-3">
+          <button
+            onClick={() => setPwdModalOpen(true)}
+            className="px-4 py-2 rounded-lg text-base font-medium bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] text-[var(--color-tnt-text)] hover:bg-[var(--color-tnt-surface-alt)] transition-colors"
+          >
+            비밀번호 변경
+          </button>
+        </div>
+      </Section>
+
+      {/* 섹션 6 — 계정 관리 */}
       <Section title="계정 관리">
         <div className="flex gap-3">
           <button
@@ -219,12 +254,17 @@ export default function SettingsPage() {
           </button>
           <button
             onClick={handleWithdraw}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
+            className="px-4 py-2 rounded-lg text-base font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
           >
             계정 탈퇴
           </button>
         </div>
       </Section>
+
+      <PasswordChangeModal
+        isOpen={pwdModalOpen}
+        onClose={() => setPwdModalOpen(false)}
+      />
     </div>
   );
 }
@@ -233,13 +273,13 @@ export default function SettingsPage() {
 function InfoRow({ label, value }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="text-xs text-[#7a6e5e] w-14 shrink-0">{label}</span>
-      <span className="text-sm text-[#e8e0cc]">{value}</span>
+      <span className="text-sm text-[var(--color-tnt-text-faint)] w-14 shrink-0">{label}</span>
+      <span className="text-base text-[var(--color-tnt-text)]">{value}</span>
     </div>
   );
 }
 
 const btnPrimary =
-  'px-4 py-2 rounded-lg text-sm font-medium bg-[#b5832a] hover:bg-[#c99235] text-[#f0ead8] transition-colors';
+  'px-4 py-2 rounded-lg text-base font-medium bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)] transition-colors';
 const btnGhost =
-  'px-4 py-2 rounded-lg text-sm font-medium bg-[#35312a] hover:bg-[#45403a] text-[#e8e0cc] transition-colors';
+  'px-4 py-2 rounded-lg text-base font-medium bg-[var(--color-tnt-border)] hover:bg-[var(--color-tnt-border-strong)] text-[var(--color-tnt-text)] transition-colors';

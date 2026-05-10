@@ -1,75 +1,19 @@
 // 실제 ML 분석 결과 뷰 — GET /analysis/job/:id/result 응답을 시각화
 // 순서: 상위 썸네일 → 요약 카드 → 프레임 스코어(접기/펼치기)
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
 import { BarChart2, ChevronDown, ChevronUp, X } from "lucide-react";
 import SimpleBarChart from "./SimpleBarChart";
 import { renameProjectAPI } from "../api/index";
 import useProjectStore from "../store/useProjectStore";
+import useAuthStore from "../store/useAuthStore";
 
-// ── AI API 호출 추상화 함수 — 추후 Claude/Gemini/ChatGPT로 교체 가능 ──
-async function generateTitlesWithAI(thumbnails, customPrompt = '') {
-  const prompt = `
-아래는 유튜브 영상 썸네일 후보 데이터야.
-각 썸네일에 어울리는 유튜브 제목을 하나씩 생성해줘.
-
-조건:
-- 각 제목은 30자 이내
-- 클릭을 유도하는 매력적인 한국어 제목
-- 썸네일마다 서로 다른 분위기의 제목
-- 번호나 설명 없이 제목만 출력
-${customPrompt ? `- 추가 스타일 조건: ${customPrompt}` : ''}
-
-썸네일 데이터:
-${thumbnails.map((t, i) => `${i + 1}. 씬${t.scene_index}, 타임스탬프 ${t.timestamp}초, 점수 ${Math.round(t.score * 100)}점`).join('\n')}
-
-응답 형식 (JSON만, 다른 텍스트 없이):
-{"titles": ["제목1", "제목2", "제목3"]}
-  `.trim();
-
-  // ── Claude API ──────────────────────────────────────
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': import.meta.env.VITE_AI_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 500,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-  const data = await response.json();
-  const text = data.content?.[0]?.text ?? '{}';
-  const clean = text.replace(/```json|```/g, '').trim();
-  const parsed = JSON.parse(clean);
-  return parsed.titles ?? [];
-
-  // ── Gemini API (교체 시 위 블록 대신 사용) ──────────
-  // const response = await fetch(
-  //   `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${import.meta.env.VITE_AI_API_KEY}`,
-  //   { method: 'POST', headers: { 'Content-Type': 'application/json' },
-  //     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) }
-  // );
-  // const data = await response.json();
-  // const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';
-  // return JSON.parse(text.replace(/```json|```/g, '').trim()).titles ?? [];
-
-  // ── ChatGPT API (교체 시 위 블록 대신 사용) ─────────
-  // const response = await fetch('https://api.openai.com/v1/chat/completions', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${import.meta.env.VITE_AI_API_KEY}` },
-  //   body: JSON.stringify({
-  //     model: 'gpt-4o-mini',
-  //     messages: [{ role: 'user', content: prompt }],
-  //   }),
-  // });
-  // const data = await response.json();
-  // const text = data.choices?.[0]?.message?.content ?? '{}';
-  // return JSON.parse(text.replace(/```json|```/g, '').trim()).titles ?? [];
+import { generateTitlesAPI } from '../api/index';
+// ── AI API 호출 추상화 함수 ──
+async function generateTitlesWithAI(jobId, customPrompt = '') {
+  const res = await generateTitlesAPI(jobId, customPrompt);
+  return res.data.titles ?? [];
 }
 
 // ── 프로젝트 이름 변경 제안 모달 ────────────────────────────────
@@ -80,30 +24,30 @@ function RenameModal({ title, onConfirm, onCancel }) {
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <div
-        className="relative w-full max-w-[380px] mx-4 bg-[#2a2720] border border-[#3a3630] rounded-2xl p-6 shadow-2xl"
+        className="relative w-full max-w-[380px] mx-4 bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-2xl p-6 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col gap-4">
           <div>
-            <p className="text-[#f0ead8] font-bold text-base mb-1">프로젝트 이름 변경</p>
-            <p className="text-[#a89880] text-sm leading-relaxed">
+            <p className="text-[var(--color-tnt-text)] font-bold text-lg mb-1">프로젝트 이름 변경</p>
+            <p className="text-[var(--color-tnt-text-muted)] text-base leading-relaxed">
               이 썸네일의 AI 생성 제목으로 프로젝트 이름을 변경할까요?
             </p>
           </div>
-          <div className="bg-[#211f1a] border border-[#b5832a]/40 rounded-xl px-4 py-3">
-            <p className="text-[#5a5048] text-[11px] mb-1">변경될 이름</p>
-            <p className="text-[#d4a843] text-sm font-semibold leading-snug">{title}</p>
+          <div className="bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-accent)]/40 rounded-xl px-4 py-3">
+            <p className="text-[var(--color-tnt-text-faint)] text-[22px] mb-1">변경될 이름</p>
+            <p className="text-[var(--color-tnt-accent-strong)] text-base font-semibold leading-snug">{title}</p>
           </div>
           <div className="flex flex-col gap-2">
             <button
               onClick={onConfirm}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#b5832a] hover:bg-[#c99235] text-[#1a1814] transition-colors"
+              className="w-full py-2.5 rounded-xl text-base font-semibold bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-bg)] transition-colors"
             >
               변경하기
             </button>
             <button
               onClick={onCancel}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#35312a] hover:bg-[#45403a] text-[#a89880] transition-colors"
+              className="w-full py-2.5 rounded-xl text-base font-semibold bg-[var(--color-tnt-border)] hover:bg-[var(--color-tnt-border-strong)] text-[var(--color-tnt-text-muted)] transition-colors"
             >
               그냥 두기
             </button>
@@ -116,40 +60,36 @@ function RenameModal({ title, onConfirm, onCancel }) {
 }
 
 // ── 썸네일 hover 상세 팝업 (Steam 카드 스타일) ──────────────────
-function ThumbnailHoverCard({ s, pos, rank, title }) {
+function ThumbnailHoverCard({ s, pos, rank, title, onMouseEnter, onMouseLeave }) {
   return createPortal(
     <div
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       style={{
         position: 'fixed',
         top: pos.y,
         left: pos.x,
         zIndex: 99999,
         width: '260px',
-        pointerEvents: 'none',
+        cursor: 'default',
       }}
     >
       <div
-        className="bg-[#1a1814] border border-[#3a3630] rounded-xl shadow-2xl overflow-hidden"
+        className="bg-[var(--color-tnt-bg)] border border-[var(--color-tnt-border)] rounded-xl shadow-2xl overflow-hidden"
         style={{ animation: 'fadeIn 0.15s ease' }}
       >
         {/* 상단: 썸네일 플레이스홀더 */}
         <div
-          className="relative w-full h-[140px] flex flex-col items-center justify-center gap-1.5"
-          style={{ background: 'linear-gradient(135deg, #1a2a3a 0%, #0f1e2d 100%)' }}
+          className="relative w-full h-[30px]"
+          style={{ background: 'linear-gradient(135deg, var(--color-tnt-surface-alt) 0%, var(--color-tnt-surface-alt) 100%)' }}
         >
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style={{ opacity: 0.4 }}>
-            <rect x="3" y="3" width="18" height="18" rx="3" stroke="#4ade80" strokeWidth="1.5"/>
-            <circle cx="8.5" cy="8.5" r="1.5" fill="#4ade80"/>
-            <path d="M3 15l5-5 4 4 3-3 6 6" stroke="#4ade80" strokeWidth="1.5" strokeLinejoin="round"/>
-          </svg>
-          <span style={{ color: '#5a5048', fontSize: '11px' }}>썸네일 준비 중</span>
           <div
             style={{
               position: 'absolute',
               top: '8px',
               left: '8px',
-              background: rank === 1 ? '#b5832a' : rank === 2 ? '#1D9E75' : '#5a4a3a',
-              color: '#f0ead8',
+              background: rank === 1 ? 'var(--color-tnt-accent)' : rank === 2 ? 'var(--color-tnt-success)' : 'var(--color-tnt-accent-strong)',
+              color: 'var(--color-tnt-text)',
               fontSize: '11px',
               fontWeight: 'bold',
               padding: '2px 8px',
@@ -163,23 +103,23 @@ function ThumbnailHoverCard({ s, pos, rank, title }) {
         {/* AI 생성 제목 */}
         <div className="px-3 pt-3 pb-1">
           {title ? (
-            <p className="text-[#f0ead8] text-[13px] font-semibold leading-snug">{title}</p>
+            <p className="text-[var(--color-tnt-text)] text-[26px] font-semibold leading-snug">{title}</p>
           ) : (
-            <div className="h-4 bg-[#2a2720] rounded animate-pulse w-3/4" />
+            <div className="h-4 bg-[var(--color-tnt-surface)] rounded animate-pulse w-3/4" />
           )}
         </div>
 
-        <div className="mx-3 my-2 h-px bg-[#2e2b24]" />
+        <div className="mx-3 my-2 h-px bg-[var(--color-tnt-border)]" />
 
         {/* 종합 점수 */}
         <div className="px-3 pb-2 flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[#a89880] text-[11px]">종합 점수</span>
-            <span className={`text-sm font-bold ${s.score >= 0.8 ? 'text-green-400' : s.score >= 0.6 ? 'text-yellow-400' : 'text-red-400'}`}>
+            <span className="text-[var(--color-tnt-text-muted)] text-[22px]">종합 점수</span>
+            <span className={`text-base font-bold ${s.score >= 0.8 ? 'text-green-400' : s.score >= 0.6 ? 'text-yellow-400' : 'text-red-400'}`}>
               {Math.round(s.score * 100)}점
             </span>
           </div>
-          <div className="w-full h-1.5 bg-[#2e2b24] rounded-full">
+          <div className="w-full h-1.5 bg-[var(--color-tnt-border)] rounded-full">
             <div
               className={`h-full rounded-full ${s.score >= 0.8 ? 'bg-green-400' : s.score >= 0.6 ? 'bg-yellow-400' : 'bg-red-400'}`}
               style={{ width: `${s.score * 100}%` }}
@@ -187,61 +127,61 @@ function ThumbnailHoverCard({ s, pos, rank, title }) {
           </div>
         </div>
 
-        <div className="mx-3 mb-2 h-px bg-[#2e2b24]" />
+        <div className="mx-3 mb-2 h-px bg-[var(--color-tnt-border)]" />
 
         {/* 점수 구성 */}
         <div className="px-3 pb-3 flex flex-col gap-1.5">
-          <p className="text-[#7a6e5e] text-[10px] uppercase tracking-wider mb-0.5">점수 구성</p>
+          <p className="text-[var(--color-tnt-text-faint)] text-[20px] uppercase tracking-wider mb-0.5">점수 구성</p>
 
           <div className="flex flex-col gap-0.5">
-            <div className="flex justify-between text-[11px]">
-              <span className="text-[#a89880]">내용 적합성</span>
+            <div className="flex justify-between text-[22px]">
+              <span className="text-[var(--color-tnt-text-muted)]">내용 적합성</span>
               <span className="text-green-400 font-semibold">{Math.round(Math.min((s.clip_score||0)/30,1)*50)}/50</span>
             </div>
-            <div className="text-[10px] text-[#5a5048]">CLIP 모델 — 영상 전체 대표도</div>
-            <div className="w-full h-1 bg-[#2e2b24] rounded-full">
+            <div className="text-[20px] text-[var(--color-tnt-text-faint)]">CLIP 모델 — 영상 전체 대표도</div>
+            <div className="w-full h-1 bg-[var(--color-tnt-border)] rounded-full">
               <div className="h-full rounded-full bg-green-400/60" style={{ width: `${Math.min((s.clip_score||0)/30,1)*50}%` }} />
             </div>
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <div className="flex justify-between text-[11px]">
-              <span className="text-[#a89880]">시각적 임팩트</span>
+            <div className="flex justify-between text-[22px]">
+              <span className="text-[var(--color-tnt-text-muted)]">시각적 임팩트</span>
               <span className="text-yellow-400 font-semibold">{Math.round(Math.min((s.importance_score||0)/20,1)*40)}/40</span>
             </div>
-            <div className="text-[10px] text-[#5a5048]">움직임 · 장면 변화 · 대비</div>
-            <div className="w-full h-1 bg-[#2e2b24] rounded-full">
+            <div className="text-[20px] text-[var(--color-tnt-text-faint)]">움직임 · 장면 변화 · 대비</div>
+            <div className="w-full h-1 bg-[var(--color-tnt-border)] rounded-full">
               <div className="h-full rounded-full bg-yellow-400/60" style={{ width: `${Math.min((s.importance_score||0)/20,1)*40}%` }} />
             </div>
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <div className="flex justify-between text-[11px]">
-              <span className="text-[#a89880]">OCR 정보 전달력</span>
-              <span className="text-[#d4a843] font-semibold">{Math.round(Math.min((s.ocr_count||0)/50,1)*10)}/10</span>
+            <div className="flex justify-between text-[22px]">
+              <span className="text-[var(--color-tnt-text-muted)]">OCR 정보 전달력</span>
+              <span className="text-[var(--color-tnt-accent-strong)] font-semibold">{Math.round(Math.min((s.ocr_count||0)/50,1)*10)}/10</span>
             </div>
-            <div className="text-[10px] text-[#5a5048]">화면 내 텍스트 분석</div>
-            <div className="w-full h-1 bg-[#2e2b24] rounded-full">
-              <div className="h-full rounded-full bg-[#d4a843]/60" style={{ width: `${Math.min((s.ocr_count||0)/50,1)*10}%` }} />
+            <div className="text-[20px] text-[var(--color-tnt-text-faint)]">화면 내 텍스트 분석</div>
+            <div className="w-full h-1 bg-[var(--color-tnt-border)] rounded-full">
+              <div className="h-full rounded-full bg-[var(--color-tnt-accent-strong)]/60" style={{ width: `${Math.min((s.ocr_count||0)/50,1)*10}%` }} />
             </div>
           </div>
         </div>
 
         {/* 씬 정보 */}
-        <div className="mx-3 mb-3 bg-[#211f1a] rounded-lg px-3 py-2 flex justify-between">
+        <div className="mx-3 mb-3 bg-[var(--color-tnt-surface)] rounded-lg px-3 py-2 flex justify-between">
           <div className="flex flex-col items-center gap-0.5">
-            <span className="text-[#5a5048] text-[10px]">씬</span>
-            <span className="text-[#e8e0cc] text-xs font-semibold">{s.scene_index}</span>
+            <span className="text-[var(--color-tnt-text-faint)] text-[20px]">씬</span>
+            <span className="text-[var(--color-tnt-text)] text-sm font-semibold">{s.scene_index}</span>
           </div>
-          <div className="w-px bg-[#2e2b24]" />
+          <div className="w-px bg-[var(--color-tnt-border)]" />
           <div className="flex flex-col items-center gap-0.5">
-            <span className="text-[#5a5048] text-[10px]">타임스탬프</span>
-            <span className="text-[#e8e0cc] text-xs font-semibold">{s.timestamp}s</span>
+            <span className="text-[var(--color-tnt-text-faint)] text-[20px]">타임스탬프</span>
+            <span className="text-[var(--color-tnt-text)] text-sm font-semibold">{s.timestamp}s</span>
           </div>
-          <div className="w-px bg-[#2e2b24]" />
+          <div className="w-px bg-[var(--color-tnt-border)]" />
           <div className="flex flex-col items-center gap-0.5">
-            <span className="text-[#5a5048] text-[10px]">순위</span>
-            <span className="text-[#d4a843] text-xs font-semibold">{rank}위</span>
+            <span className="text-[var(--color-tnt-text-faint)] text-[20px]">순위</span>
+            <span className="text-[var(--color-tnt-accent-strong)] text-sm font-semibold">{rank}위</span>
           </div>
         </div>
       </div>
@@ -269,7 +209,7 @@ function ImageLightbox({ src, alt, onClose }) {
       >
         <button
           onClick={onClose}
-          className="absolute -top-10 right-0 text-[#a89880] hover:text-[#f0ead8] transition-colors text-sm flex items-center gap-1"
+          className="absolute -top-10 right-0 text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)] transition-colors text-base flex items-center gap-1"
         >
           <X size={16} /> ESC로 닫기
         </button>
@@ -278,14 +218,8 @@ function ImageLightbox({ src, alt, onClose }) {
         ) : (
           <div
             className="w-full aspect-video rounded-xl flex flex-col items-center justify-center gap-3"
-            style={{ background: 'linear-gradient(135deg, #1a2a3a 0%, #0f1e2d 100%)' }}
+            style={{ background: 'linear-gradient(135deg, var(--color-tnt-surface-alt) 0%, var(--color-tnt-surface-alt) 100%)' }}
           >
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" className="opacity-40">
-              <rect x="3" y="3" width="18" height="18" rx="3" stroke="#4ade80" strokeWidth="1.5"/>
-              <circle cx="8.5" cy="8.5" r="1.5" fill="#4ade80"/>
-              <path d="M3 15l5-5 4 4 3-3 6 6" stroke="#4ade80" strokeWidth="1.5" strokeLinejoin="round"/>
-            </svg>
-            <span className="text-[#7a6e5e] text-sm">썸네일 준비 중</span>
           </div>
         )}
       </div>
@@ -338,14 +272,14 @@ function ThumbnailActions({ s, thumbnailUrl, onRenamePropose }) {
   };
 
   const btnCls = [
-    'flex-1 py-1.5 rounded-lg text-[11px] border transition-colors',
-    'bg-[#2a2720] border-[#3a3630] text-[#a89880]',
-    'hover:border-[#b5832a]/60 hover:text-[#d4a843]',
+    'flex-1 py-1.5 rounded-lg text-[22px] border transition-colors',
+    'bg-[var(--color-tnt-surface)] border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)]',
+    'hover:border-[var(--color-tnt-accent)]/60 hover:text-[var(--color-tnt-accent-strong)]',
   ].join(' ');
 
   const btnDisabledCls = [
-    'flex-1 py-1.5 rounded-lg text-[11px] border',
-    'bg-[#2a2720] border-[#3a3630] text-[#a89880]',
+    'flex-1 py-1.5 rounded-lg text-[22px] border',
+    'bg-[var(--color-tnt-surface)] border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)]',
     'opacity-40 cursor-not-allowed',
   ].join(' ');
 
@@ -374,7 +308,7 @@ function ThumbnailActions({ s, thumbnailUrl, onRenamePropose }) {
       {onRenamePropose && (
         <button
           onClick={onRenamePropose}
-          className="w-full py-1.5 rounded-lg text-[11px] border transition-colors bg-[#2a2720] border-[#b5832a]/40 text-[#d4a843] hover:bg-[#b5832a]/10 mt-1"
+          className="w-full py-1.5 rounded-lg text-[22px] border transition-colors bg-[var(--color-tnt-surface)] border-[var(--color-tnt-accent)]/40 text-[var(--color-tnt-accent-strong)] hover:bg-[var(--color-tnt-accent)]/10 mt-1"
         >
           📝 AI 제목으로 프로젝트 이름 변경
         </button>
@@ -391,11 +325,11 @@ function ThumbnailActions({ s, thumbnailUrl, onRenamePropose }) {
               if (e.key === 'Escape') { setCustomNameOpen(false); setCustomNameValue(''); }
             }}
             placeholder="파일명 입력"
-            className="flex-1 bg-[#211f1a] border border-[#3a3630] focus:border-[#b5832a] rounded-lg px-2 py-1 text-[11px] text-[#e8e0cc] outline-none transition-colors"
+            className="flex-1 bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] focus:border-[var(--color-tnt-accent)] rounded-lg px-2 py-1 text-[22px] text-[var(--color-tnt-text)] outline-none transition-colors"
           />
           <button
             onClick={handleCustomSave}
-            className="px-3 py-1 bg-[#b5832a] hover:bg-[#c99235] text-[#f0ead8] text-[11px] rounded-lg transition-colors shrink-0"
+            className="px-3 py-1 bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)] text-[22px] rounded-lg transition-colors shrink-0"
           >
             저장
           </button>
@@ -417,6 +351,8 @@ export default function RealResultView({ result }) {
 
   // AI 생성 제목
   const [titles, setTitles] = useState({});
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
+  const isRestoring = useAuthStore((s) => s.isRestoring);
   const [titlesLoading, setTitlesLoading] = useState(false);
 
   // 프로젝트 이름 변경 모달
@@ -428,6 +364,8 @@ export default function RealResultView({ result }) {
   // hover 카드
   const [hoveredCard, setHoveredCard] = useState(null);
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
+  const [isHoveringPopup, setIsHoveringPopup] = useState(false);
+  const hideTimer = useRef(null);
 
   // 차트는 상위 3개 프레임만 표시 (score 내림차순 정렬)
   const chartData = [...result.frame_scores]
@@ -441,13 +379,15 @@ export default function RealResultView({ result }) {
   // AI 제목 생성
   useEffect(() => {
     if (!result?.frame_scores?.length) return;
+    if (isRestoring) return;
+    if (!isLoggedIn) return;
 
     const top3Frames = [...result.frame_scores]
       .sort((a, b) => b.score - a.score)
       .slice(0, 3);
 
     setTitlesLoading(true);
-    generateTitlesWithAI(top3Frames, result.customPrompt ?? '')
+    generateTitlesWithAI(result.job_id, result.customPrompt ?? '')
       .then((generatedTitles) => {
         const titleMap = {};
         top3Frames.forEach((t, i) => {
@@ -459,22 +399,22 @@ export default function RealResultView({ result }) {
         // 실패 시 빈 상태 유지
       })
       .finally(() => setTitlesLoading(false));
-  }, [result]);
+  }, [result, isRestoring]);
 
   return (
     <>
     <div className="flex flex-col gap-3.5" style={{ animation: "fadeIn 0.4s ease" }}>
 
       {/* 1. 상위 썸네일 — score 높은 순 3개 카드 가로 나열 */}
-      <div className="bg-[#201e19] rounded-[14px] border border-[#2e2b24] overflow-hidden">
-        <div className="p-3 px-4 border-b border-[#2e2b24]">
-          <p className="text-[#a89880] text-[13px] font-medium">상위 썸네일</p>
+      <div className="bg-[var(--color-tnt-surface)] rounded-[14px] border border-[var(--color-tnt-border)] overflow-hidden">
+        <div className="p-3 px-4 border-b border-[var(--color-tnt-border)]">
+          <p className="text-[var(--color-tnt-text-muted)] text-[26px] font-medium">상위 썸네일</p>
         </div>
         <div className="p-3.5 px-4 flex flex-col gap-3">
           {top3.map((s, i) => (
             <div
               key={i}
-              className="bg-[#1a1814] border border-[#2e2b24] rounded-[10px] overflow-hidden flex"
+              className="bg-[var(--color-tnt-bg)] border border-[var(--color-tnt-border)] rounded-[10px] overflow-hidden flex"
               style={{ position: 'relative', zIndex: 0 }}
               onMouseEnter={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -484,7 +424,7 @@ export default function RealResultView({ result }) {
                 const spaceRight = window.innerWidth - rect.right;
                 const x = spaceRight > popupW + 16
                   ? rect.right + 12
-                  : rect.left - popupW - 12;
+                  : rect.left - popupW;
 
                 let y = rect.top;
                 if (y + popupH > window.innerHeight - 16) {
@@ -492,10 +432,11 @@ export default function RealResultView({ result }) {
                 }
                 if (y < 16) y = 16;
 
+                clearTimeout(hideTimer.current);
                 setHoverPos({ x, y });
                 setHoveredCard(i);
               }}
-              onMouseLeave={() => setHoveredCard(null)}
+              onMouseLeave={() => { hideTimer.current = setTimeout(() => setHoveredCard(null), 100); }}
             >
               {/* 이미지 영역 */}
               <div
@@ -511,14 +452,8 @@ export default function RealResultView({ result }) {
                 ) : (
                   <div
                     className="w-full h-full flex flex-col items-center justify-center gap-1.5"
-                    style={{ background: 'linear-gradient(135deg, #1a2a3a 0%, #0f1e2d 100%)', position: 'relative', zIndex: 0 }}
+                    style={{ background: 'linear-gradient(135deg, var(--color-tnt-surface-alt) 0%, var(--color-tnt-surface-alt) 100%)', position: 'relative', zIndex: 0 }}
                   >
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ opacity: 0.3 }}>
-                      <rect x="3" y="3" width="18" height="18" rx="3" stroke="#4ade80" strokeWidth="1.5"/>
-                      <circle cx="8.5" cy="8.5" r="1.5" fill="#4ade80"/>
-                      <path d="M3 15l5-5 4 4 3-3 6 6" stroke="#4ade80" strokeWidth="1.5" strokeLinejoin="round"/>
-                    </svg>
-                    <span style={{ color: '#5a5048', fontSize: '11px' }}>썸네일 준비 중</span>
                   </div>
                 )}
               </div>
@@ -528,22 +463,22 @@ export default function RealResultView({ result }) {
                 {/* AI 생성 제목 */}
                 <div className="mb-2">
                   {titlesLoading ? (
-                    <div className="h-4 bg-[#2a2720] rounded animate-pulse w-3/4" />
+                    <div className="h-4 bg-[var(--color-tnt-surface)] rounded animate-pulse w-3/4" />
                   ) : titles[`${s.scene_index}_${s.timestamp}`] ? (
-                    <p className="text-[#e8e0cc] text-[13px] font-semibold leading-snug line-clamp-2">
+                    <p className="text-[var(--color-tnt-text)] text-[26px] font-semibold leading-snug line-clamp-2">
                       {titles[`${s.scene_index}_${s.timestamp}`]}
                     </p>
                   ) : (
-                    <p className="text-[#5a5048] text-[12px]">제목 생성 중...</p>
+                    <p className="text-[var(--color-tnt-text-faint)] text-[24px]">제목 생성 중...</p>
                   )}
                 </div>
 
                 {/* 점수 바 */}
                 <div className="flex items-center gap-2 mb-3">
-                  <span className={`text-sm font-bold ${s.score >= 0.8 ? 'text-green-400' : s.score >= 0.6 ? 'text-yellow-400' : 'text-red-400'}`}>
+                  <span className={`text-base font-bold ${s.score >= 0.8 ? 'text-green-400' : s.score >= 0.6 ? 'text-yellow-400' : 'text-red-400'}`}>
                     {Math.round(s.score * 100)}점
                   </span>
-                  <div className="flex-1 h-1.5 bg-[#2e2b24] rounded-full">
+                  <div className="flex-1 h-1.5 bg-[var(--color-tnt-border)] rounded-full">
                     <div
                       className={`h-full rounded-full ${s.score >= 0.8 ? 'bg-green-400' : s.score >= 0.6 ? 'bg-yellow-400' : 'bg-red-400'}`}
                       style={{ width: `${s.score * 100}%` }}
@@ -576,21 +511,21 @@ export default function RealResultView({ result }) {
           { label: "프레임 수", value: result.frame_count },
           { label: "분석 프레임", value: result.frame_scores.length },
         ].map(({ label, value }) => (
-          <div key={label} className="flex-[1_1_80px] bg-[#201e19] border border-[#2e2b24] rounded-xl p-3.5 px-4 text-center">
-            <p className="mb-1 text-[#7a6e5e] text-[11px] uppercase tracking-wider">{label}</p>
-            <p className="text-green-400 text-2xl font-bold">{value}</p>
+          <div key={label} className="flex-[1_1_80px] bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-xl p-3.5 px-4 text-center">
+            <p className="mb-1 text-[var(--color-tnt-text-faint)] text-[22px] uppercase tracking-wider">{label}</p>
+            <p className="text-green-400 text-4xl font-bold">{value}</p>
           </div>
         ))}
       </div>
 
       {/* 3. 프레임 스코어 — 기본 접힘, "상세 분석 보기" 버튼으로 펼침 */}
-      <div className="bg-[#201e19] rounded-[14px] border border-[#2e2b24] overflow-hidden">
-        <div className={`p-3 px-4 flex items-center justify-between ${showDetail ? "border-b border-[#2e2b24]" : ""}`}>
-          <p className="text-[#a89880] text-[13px] font-medium">프레임 스코어</p>
+      <div className="bg-[var(--color-tnt-surface)] rounded-[14px] border border-[var(--color-tnt-border)] overflow-hidden">
+        <div className={`p-3 px-4 flex items-center justify-between ${showDetail ? "border-b border-[var(--color-tnt-border)]" : ""}`}>
+          <p className="text-[var(--color-tnt-text-muted)] text-[26px] font-medium">프레임 스코어</p>
           <button
             onClick={() => setShowDetail((v) => !v)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] text-xs cursor-pointer transition-all ${
-              showDetail ? "bg-[#2a1f0a] border border-[#b5832a]/60 text-[#d4a843]" : "bg-transparent border border-[#3a3630] text-[#a89880] hover:border-[#4a4640]"
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] text-sm cursor-pointer transition-all ${
+              showDetail ? "bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-accent)]/60 text-[var(--color-tnt-accent-strong)]" : "bg-transparent border border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] hover:border-[var(--color-tnt-border-strong)]"
             }`}
           >
             {showDetail ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -604,8 +539,8 @@ export default function RealResultView({ result }) {
             <div className="pt-2.5 px-4 pb-1 flex justify-end">
               <button
                 onClick={() => setShowChart((v) => !v)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] text-xs cursor-pointer transition-all ${
-                  showChart ? "bg-[#2a1f0a] border border-[#b5832a]/60 text-[#d4a843]" : "bg-transparent border border-[#3a3630] text-[#a89880] hover:border-[#4a4640]"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] text-sm cursor-pointer transition-all ${
+                  showChart ? "bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-accent)]/60 text-[var(--color-tnt-accent-strong)]" : "bg-transparent border border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] hover:border-[var(--color-tnt-border-strong)]"
                 }`}
               >
                 <BarChart2 size={13} />
@@ -623,17 +558,17 @@ export default function RealResultView({ result }) {
             {/* 프레임 목록: 기본 3개, "전체 보기" 버튼으로 전체 펼침 */}
             <div className="px-4 pt-2 pb-4 flex flex-col gap-1.5">
               {(showAllFrames ? result.frame_scores : result.frame_scores.slice(0, 3)).map((s, i) => (
-                <div key={i} className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg bg-[#1a1814]">
-                  <span className="text-[#7a6e5e] text-[11px] w-[50px] shrink-0">씬 {s.scene_index}</span>
-                  <span className="text-[#a89880] text-[11px] w-[55px] shrink-0">{s.timestamp}s</span>
+                <div key={i} className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg bg-[var(--color-tnt-bg)]">
+                  <span className="text-[var(--color-tnt-text-faint)] text-[22px] w-[50px] shrink-0">씬 {s.scene_index}</span>
+                  <span className="text-[var(--color-tnt-text-muted)] text-[22px] w-[55px] shrink-0">{s.timestamp}s</span>
                   {/* 점수 비율만큼 바 너비를 채움, 점수 구간별 색상 적용 */}
-                  <div className="flex-1 h-1.5 bg-[#2e2b24] rounded-sm">
+                  <div className="flex-1 h-1.5 bg-[var(--color-tnt-border)] rounded-sm">
                     <div
                       className={`h-full rounded-sm transition-all duration-600 ${s.score >= 0.8 ? "bg-green-400" : s.score >= 0.6 ? "bg-yellow-400" : "bg-red-400"}`}
                       style={{ width: `${s.score * 100}%` }}
                     />
                   </div>
-                  <span className="text-[#e8e0cc] text-xs font-semibold w-9 text-right shrink-0">
+                  <span className="text-[var(--color-tnt-text)] text-sm font-semibold w-9 text-right shrink-0">
                     {Math.round(s.score * 100)}
                   </span>
                 </div>
@@ -642,7 +577,7 @@ export default function RealResultView({ result }) {
               {result.frame_scores.length > 3 && (
                 <button
                   onClick={() => setShowAllFrames((v) => !v)}
-                  className="mt-1 py-[7px] rounded-lg bg-transparent border border-[#3a3630] text-[#7a6e5e] text-xs cursor-pointer transition-all w-full hover:border-green-400 hover:text-green-400"
+                  className="mt-1 py-[7px] rounded-lg bg-transparent border border-[var(--color-tnt-border)] text-[var(--color-tnt-text-faint)] text-sm cursor-pointer transition-all w-full hover:border-green-400 hover:text-green-400"
                 >
                   {showAllFrames ? "접기" : `전체 보기 (${result.frame_scores.length}개)`}
                 </button>
@@ -666,6 +601,8 @@ export default function RealResultView({ result }) {
         pos={hoverPos}
         rank={hoveredCard + 1}
         title={titles[`${top3[hoveredCard].scene_index}_${top3[hoveredCard].timestamp}`]}
+        onMouseEnter={() => { clearTimeout(hideTimer.current); setIsHoveringPopup(true); }}
+        onMouseLeave={() => { setIsHoveringPopup(false); hideTimer.current = setTimeout(() => setHoveredCard(null), 100); }}
       />
     )}
     {renameModal && (

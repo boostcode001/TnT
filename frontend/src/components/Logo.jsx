@@ -15,7 +15,7 @@ export default function Logo({ name, onClick }) {
         </svg>
       </div>
       {/* 그라디언트 텍스트 처리 — WebKit clip 방식 사용 */}
-      <span className="text-base font-bold tracking-widest bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap">
+      <span className="text-lg font-bold tracking-widest bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent whitespace-nowrap">
         {name}
       </span>
     </div>

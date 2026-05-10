@@ -82,7 +82,7 @@ export default function LoginModal({ isOpen, onClose }) {
     >
       <div
         className={[
-          'relative w-full max-w-[420px] bg-[#2a2720] rounded-2xl p-8 shadow-2xl mx-4',
+          'relative w-full max-w-[560px] bg-[var(--color-tnt-surface)] rounded-2xl p-8 shadow-2xl mx-4',
           'transition-all duration-200',
           isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
         ].join(' ')}
@@ -91,23 +91,23 @@ export default function LoginModal({ isOpen, onClose }) {
         {/* 닫기 버튼 */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-[#a89880] hover:text-[#e8e0cc] transition-colors"
+          className="absolute top-4 right-4 text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)] transition-colors"
           aria-label="닫기"
         >
           <X size={20} />
         </button>
 
         {/* 탭 */}
-        <div className="flex gap-1 mb-6 p-1 bg-[#211f1a] rounded-xl">
+        <div className="flex gap-1 mb-6 p-1 bg-[var(--color-tnt-bg)] rounded-xl">
           {['login', 'register'].map((tab) => (
             <button
               key={tab}
               onClick={() => switchTab(tab)}
               className={[
-                'flex-1 py-2 rounded-lg text-sm font-semibold transition-all',
+                'flex-1 py-2 rounded-lg text-base font-semibold transition-all',
                 activeTab === tab
-                  ? 'bg-[#b5832a] text-[#f0ead8]'
-                  : 'bg-[#35312a] text-[#a89880] hover:text-[#d4cab4]',
+                  ? 'bg-[var(--color-tnt-accent)] text-white'
+                  : 'bg-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)]',
               ].join(' ')}
             >
               {tab === 'login' ? '로그인' : '회원가입'}
@@ -141,7 +141,7 @@ export default function LoginModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a89880] hover:text-[#e8e0cc]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)]"
                     tabIndex={-1}
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -149,16 +149,16 @@ export default function LoginModal({ isOpen, onClose }) {
                 </div>
               </Field>
 
-              {apiError && <p className="text-xs text-red-400">{apiError}</p>}
+              {apiError && <p className="text-sm text-red-400">{apiError}</p>}
 
               <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? '처리 중...' : '로그인하기'}
               </button>
 
-              <p className="text-center text-xs text-[#7a6e5e]">
+              <p className="text-center text-sm text-[var(--color-tnt-text-faint)]">
                 <button
                   type="button"
-                  className="text-[#d4a843] hover:text-[#e0bc6a] transition-colors"
+                  className="text-[var(--color-tnt-accent-strong)] hover:text-[var(--color-tnt-accent-strong)] transition-colors"
                   onClick={() => console.log('[TODO] 비밀번호 찾기')}
                 >
                   비밀번호를 잊으셨나요?
@@ -189,7 +189,7 @@ export default function LoginModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a89880] hover:text-[#e8e0cc]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)]"
                     tabIndex={-1}
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -209,7 +209,7 @@ export default function LoginModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a89880] hover:text-[#e8e0cc]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)]"
                     tabIndex={-1}
                   >
                     {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -217,7 +217,7 @@ export default function LoginModal({ isOpen, onClose }) {
                 </div>
               </Field>
 
-              {apiError && <p className="text-xs text-red-400">{apiError}</p>}
+              {apiError && <p className="text-sm text-red-400">{apiError}</p>}
 
               <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? '처리 중...' : '회원가입하기'}
@@ -236,21 +236,21 @@ export default function LoginModal({ isOpen, onClose }) {
 function Field({ label, error, children }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs font-medium text-[#a89880]">{label}</label>
+      <label className="text-sm font-medium text-[var(--color-tnt-text-muted)]">{label}</label>
       {children}
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-400">{error}</p>}
     </div>
   );
 }
 
 const inputCls = (hasError) =>
   [
-    'w-full bg-[#211f1a] rounded-lg px-3 py-2.5 text-sm text-[#f0ead8]',
+    'w-full bg-[var(--color-tnt-bg)] rounded-lg px-3 py-2.5 text-base text-[var(--color-tnt-text)]',
     'outline-none transition-colors',
     hasError
       ? 'border border-red-500 focus:border-red-400'
-      : 'border border-[#3a3630] focus:border-[#b5832a]',
+      : 'border border-[var(--color-tnt-border)] focus:border-[var(--color-tnt-accent)]',
   ].join(' ');
 
 const btnCls =
-  'w-full bg-[#b5832a] hover:bg-[#c99235] active:bg-[#9a6e22] text-[#f0ead8] font-semibold py-2.5 rounded-xl transition-colors text-sm mt-1';
+  'w-full bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] active:bg-[var(--color-tnt-accent-strong)] text-white font-semibold py-2.5 rounded-xl transition-colors text-base mt-1';

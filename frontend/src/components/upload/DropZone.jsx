@@ -50,23 +50,23 @@ export default function DropZone({ onFileSelect }) {
           'flex flex-col items-center justify-center gap-4',
           'transition-colors duration-150 cursor-default select-none',
           dragging
-            ? 'border-[#e0bc6a] bg-[#3d2a0a]/40'
-            : 'border-[#d4a843] bg-[#2a1f0a]/30',
+            ? 'border-[var(--color-tnt-accent-strong)] bg-[var(--color-tnt-accent-strong)]/40'
+            : 'border-[var(--color-tnt-accent-strong)] bg-[var(--color-tnt-surface)]/30',
         ].join(' ')}
       >
         <span className="text-5xl">☁️</span>
 
         <div className="text-center flex flex-col gap-1">
-          <p className="text-[#e8e0cc] text-base font-medium">
+          <p className="text-[var(--color-tnt-text)] text-lg font-medium">
             {dragging ? '여기에 파일을 놓으세요' : '영상 파일을 드래그하거나 선택하세요'}
           </p>
-          <p className="text-[#7a6e5e] text-sm">MP4 · MOV · AVI (최대 500MB)</p>
+          <p className="text-[var(--color-tnt-text-faint)] text-base">MP4 · MOV · AVI (최대 500MB)</p>
         </div>
 
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="bg-[#b5832a] hover:bg-[#c99235] active:bg-[#9a6e22] text-[#f0ead8] text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+          className="bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] active:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)] text-base font-semibold px-5 py-2.5 rounded-xl transition-colors"
         >
           파일 선택하기
         </button>
@@ -82,7 +82,7 @@ export default function DropZone({ onFileSelect }) {
       </div>
 
       {error && (
-        <p className="text-red-400 text-sm flex items-center gap-1.5">
+        <p className="text-red-400 text-base flex items-center gap-1.5">
           <span>⚠️</span> {error}
         </p>
       )}

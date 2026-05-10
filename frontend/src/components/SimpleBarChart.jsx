@@ -18,7 +18,7 @@ export default function SimpleBarChart({ seed = 1, data: propData }) {
     <div style={{ display: "flex", alignItems: "flex-end", height: 130, gap: 10, padding: "4px 0 20px" }}>
       {data.map((d) => (
         <div key={d.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flex: 1 }}>
-          <span style={{ color: "#9ca3af", fontSize: 10 }}>{d.value}</span>
+          <span style={{ color: "var(--color-tnt-text-faint)", fontSize: 10 }}>{d.value}</span>
           {/* 막대 높이를 최대값 대비 비율로 설정, cubic-bezier로 탄성 애니메이션 */}
           <div style={{
             height: `${(d.value / max) * 90}px`,
@@ -26,7 +26,7 @@ export default function SimpleBarChart({ seed = 1, data: propData }) {
             borderRadius: "5px 5px 0 0", width: "100%",
             transition: "height 0.6s cubic-bezier(0.34,1.56,0.64,1)",
           }} />
-          <span style={{ color: "#9ca3af", fontSize: 10 }}>{d.label}</span>
+          <span style={{ color: "var(--color-tnt-text-faint)", fontSize: 10 }}>{d.label}</span>
         </div>
       ))}
     </div>

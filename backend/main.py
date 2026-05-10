@@ -1,3 +1,4 @@
+from app.api.v1 import generate_titles
 # FastAPI 앱 진입점 — 미들웨어 설정 및 라우터 등록
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +23,7 @@ app.add_middleware(
 app.include_router(projects.router, prefix="/api/v1", tags=["projects"])
 app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
 app.include_router(analysis.router, prefix="/api/v1", tags=["analysis"])
+app.include_router(generate_titles.router, prefix="/api/v1", tags=["generate-titles"])
 
 @app.get("/")
 async def index():
