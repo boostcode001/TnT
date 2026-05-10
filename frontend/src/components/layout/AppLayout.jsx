@@ -80,7 +80,7 @@ function AppHeader({ sidebarOpen, onShare }) {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 h-[70px] z-40 bg-[var(--color-tnt-surface)] border-b border-[var(--color-tnt-surface)] flex items-center justify-between px-6">
+      <header className="fixed top-0 left-0 right-0 h-[70px] z-40 bg-[var(--color-tnt-surface)] border-b border-[var(--color-tnt-surface)] flex items-center justify-between pl-2 pr-6">
         <div className="flex items-center">
           <span
             onClick={() => {
