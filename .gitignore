@@ -34,3 +34,7 @@ backend/logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# 백업 파일
+*.bak_*
+**/*.bak_*
