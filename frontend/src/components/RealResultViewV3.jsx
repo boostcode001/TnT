@@ -15,7 +15,7 @@ export default function RealResultViewV3({ result }) {
   useEffect(() => {
     if (!result?.frame_scores?.length) return;
     if (isRestoring || !isLoggedIn) return;
-    generateTitlesAPI(result.job_id, result.customPrompt ?? "")
+    generateTitlesAPI(result.job_id)
       .then((res) => setTitles(res.data.titles ?? []))
       .catch(() => {});
   }, [result, isRestoring, isLoggedIn]);
@@ -48,5 +48,5 @@ export default function RealResultViewV3({ result }) {
     },
   }));
 
-  return <ThumbnailResultPage projectName="" isLoggedIn={isLoggedIn && !isRestoring} thumbnails={thumbnails} frames={frames} />;
+  return <ThumbnailResultPage projectId={projectId} projectName="" completedAt={result.completed_at} isLoggedIn={isLoggedIn && !isRestoring} thumbnails={thumbnails} frames={frames} />;
 }

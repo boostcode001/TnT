@@ -152,4 +152,5 @@ async def get_job_result(job_id: str):
         "frame_count": result["frame_count"],
         "frame_scores": result["frame_scores"],
         "top_thumbnail_url": result.get("top_thumbnail_url"),
+        "completed_at": job.get("completed_at").isoformat() if job.get("completed_at") else None,
     }

@@ -97,7 +97,7 @@ def run_analysis_pipeline(job_id: str, video_path: str):
 
         # 2단계: 프레임 추출
         col.update_one({"_id": oid}, {"$set": {"pipeline_step": "embedding"}})
-        raw_frames = extract_frames(video_path, scenes, output_folder=frames_dir)
+        raw_frames, _ = extract_frames(video_path, output_folder=frames_dir)
 
         os.makedirs(frames_dir, exist_ok=True)
         frame_paths = []
@@ -114,7 +114,7 @@ def run_analysis_pipeline(job_id: str, video_path: str):
         ocr_counts = []
 
         for frame in frame_paths:
-            clip = calculate_clip_score(frame)
+            clip = calculate_clip_score(frame, "youtube thumbnail")
             importance = calculate_importance(frame)
             ocr_raw = extract_text(frame)
             ocr_filtered = [t for t in ocr_raw.split() if len(t) > 1]
@@ -167,6 +167,7 @@ def run_analysis_pipeline(job_id: str, video_path: str):
         col.update_one({"_id": oid}, {"$set": {
             "status": "done",
             "pipeline_step": "done",
+            "completed_at": datetime.utcnow(),
             "result": convert_to_native({
                 "scene_count": len(scenes),
                 "frame_count": len(frame_paths),

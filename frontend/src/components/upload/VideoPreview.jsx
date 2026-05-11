@@ -21,24 +21,7 @@ export default function VideoPreview({ file, onReset }) {
   const [notifyDeniedMsg, setNotifyDeniedMsg] = useState(false);
   const addProject = useProjectStore((s) => s.addProject);
   const startPolling = useProjectStore((s) => s.startPolling);
-  const customPrompt = useProjectStore((s) => s.customPrompt);
-  const setCustomPrompt = useProjectStore((s) => s.setCustomPrompt);
-  const clearCustomPrompt = useProjectStore((s) => s.clearCustomPrompt);
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
-  const [draftPrompt, setDraftPrompt] = useState(customPrompt);
-  const [isCustomOpen, setIsCustomOpen] = useState(false);
-
-  const PRESETS = [
-    '🎨 밝은 색감', '👤 인물 중심', '📝 텍스트 강조',
-    '🌙 다크톤', '⚡ 강렬한 대비', '🎬 영화적 구도',
-  ];
-
-  const appendPreset = (tag) => {
-    setDraftPrompt((prev) => {
-      if (prev.includes(tag)) return prev;
-      return prev ? `${prev}, ${tag}` : tag;
-    });
-  };
 
   const objectUrl = useMemo(() => URL.createObjectURL(file), [file]);
   const overSize = file.size > MAX_BYTES;
@@ -193,66 +176,6 @@ export default function VideoPreview({ file, onReset }) {
               )}
             </div>
 
-            {/* 사용자 지정 프롬프트 패널 */}
-            <div className="border border-[var(--color-tnt-border)] rounded-xl overflow-hidden mb-2">
-              <button
-                type="button"
-                onClick={() => setIsCustomOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-[var(--color-tnt-surface)] hover:bg-[var(--color-tnt-surface)] transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-[var(--color-tnt-accent-strong)] text-base">✦</span>
-                  <span className="text-[var(--color-tnt-text)] text-base font-medium">사용자 지정 프롬프트</span>
-                  {customPrompt && (
-                    <span className="text-[22px] text-[var(--color-tnt-accent)] bg-[var(--color-tnt-accent)]/10 px-2 py-0.5 rounded-full">적용됨</span>
-                  )}
-                </div>
-                <span className="text-[var(--color-tnt-text-faint)] text-sm">{isCustomOpen ? '▲' : '▼'}</span>
-              </button>
-
-              {isCustomOpen && (
-                <div className="flex flex-col gap-2.5 px-4 py-3 bg-[var(--color-tnt-bg)]">
-                  <p className="text-[22px] text-[var(--color-tnt-text-faint)] leading-relaxed">
-                    썸네일 AI 제목 생성 시 반영할 스타일이나 조건을 입력하세요
-                  </p>
-                  <textarea
-                    rows={3}
-                    value={draftPrompt}
-                    onChange={(e) => setDraftPrompt(e.target.value)}
-                    placeholder="예: 밝고 강렬한 색감, 인물 중심, 한국어 텍스트 포함"
-                    className="bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] focus:border-[var(--color-tnt-accent)] rounded-lg px-3 py-2 text-sm text-[var(--color-tnt-text)] resize-none w-full outline-none transition-colors"
-                  />
-                  <div className="flex flex-wrap gap-1">
-                    {PRESETS.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => appendPreset(tag)}
-                        className="text-[22px] px-2 py-1 rounded-md border border-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] hover:border-[var(--color-tnt-accent)] hover:text-[var(--color-tnt-accent-strong)] transition-colors"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => { clearCustomPrompt(); setDraftPrompt(''); }}
-                      className="text-sm text-[var(--color-tnt-text-faint)] hover:text-[var(--color-tnt-text-muted)] transition-colors"
-                    >
-                      초기화
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setCustomPrompt(draftPrompt); setIsCustomOpen(false); }}
-                      className="bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-[var(--color-tnt-text)] text-sm rounded-lg px-3 py-1.5 transition-colors"
-                    >
-                      {customPrompt === draftPrompt && customPrompt ? '✓ 적용됨' : '적용'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
 
             <button
               onClick={handleAnalyze}

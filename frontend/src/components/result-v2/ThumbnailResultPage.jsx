@@ -251,7 +251,7 @@ function FrameScoreTable({ frames }) {
 }
 
 // ---------- Page (default export equivalent) ----------
-export default function ThumbnailResultPage({ projectName, thumbnails, frames, isLoggedIn = false }) {
+export default function ThumbnailResultPage({ projectId, projectName, completedAt, thumbnails, frames, isLoggedIn = false }) {
   const [openIndex, setOpenIndex] = useState(null);
   const isOpen = openIndex !== null;
   const onClose = useCallback(() => setOpenIndex(null), []);
@@ -293,11 +293,12 @@ export default function ThumbnailResultPage({ projectName, thumbnails, frames, i
 
 
         <footer className="pt-8 border-t border-[var(--color-tnt-border)] text-[14px] text-[var(--color-tnt-text-muted)] font-mono tabular-nums">
-          분석 완료 · {new Date().toISOString().slice(0, 10)}
+          분석 완료 · {completedAt ? new Date(completedAt).toLocaleDateString("ko-KR") : "-"}
         </footer>
       </div>
 
       <DetailModal
+        projectId={projectId}
         isLoggedIn={isLoggedIn}
         thumbnails={thumbnails}
         activeIndex={openIndex}

@@ -4,7 +4,6 @@ import useProjectStore from '../store/useProjectStore';
 import useAuthStore from '../store/useAuthStore';
 import DropZone from '../components/upload/DropZone';
 import VideoPreview from '../components/upload/VideoPreview';
-import PromptPanel from '../components/upload/PromptPanel';
 
 // ── 날짜 포맷 ───────────────────────────────────────────────
 function formatDate(dateStr) {
@@ -154,9 +153,6 @@ export default function DashboardPage() {
         ) : (
           <>
             <DropZone onFileSelect={setSelectedFile} />
-            <div className="mt-4">
-              <PromptPanel />
-            </div>
           </>
         )}
       </div>

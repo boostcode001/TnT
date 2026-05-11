@@ -2,6 +2,10 @@
 // 사용처: RealResultView.jsx에서 카드 클릭 시 열림.
 // 의존 컴포넌트: StripePlaceholder, ScoreBar, TitleChoice, RankSelector
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { renameProjectAPI } from '../../api/index';
+import useProjectStore from '../../store/useProjectStore';
+import usePreferenceStore from '../../store/usePreferenceStore';
 
 // ---------- Striped placeholder (used when a thumbnail has no real image) ----------
 function StripePlaceholder({ label = "thumbnail 1920×1080", className = "" }) {
@@ -150,7 +154,66 @@ function RankSelector({ thumbnails, activeIndex, onSelect }) {
 // ---------- Modal ----------
 // Receives the full thumbnails[] and an activeIndex so the user can switch
 // ranks via the quiz-style selector inside the modal without closing.
-export default function DetailModal({ thumbnails, activeIndex, isOpen, onClose, onSelect, isLoggedIn = false }) {
+
+// ---------- Rename Modal (Portal) ----------
+function RenameModal({ isOpen, title, onClose, onConfirm, dontAskAgain, setDontAskAgain }) {
+  if (!isOpen) return null;
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        className="relative w-full max-w-[520px] mx-4 bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-2xl p-6 shadow-2xl"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="text-[var(--color-tnt-text)] font-bold text-lg mb-2">프로젝트 이름 변경</p>
+            <p className="text-[var(--color-tnt-text-muted)] text-sm leading-relaxed">
+              선택한 제목으로 프로젝트 이름도 함께 변경할까요?
+            </p>
+          </div>
+          <div className="bg-[var(--color-tnt-bg)] border border-[var(--color-tnt-accent)]/40 rounded-xl px-4 py-3">
+            <p className="text-[var(--color-tnt-text-faint)] text-xs mb-1">변경될 이름</p>
+            <p className="text-[var(--color-tnt-accent-strong)] text-sm font-semibold leading-snug break-words">{title}</p>
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={dontAskAgain}
+              onChange={(e) => setDontAskAgain(e.target.checked)}
+              className="w-4 h-4 accent-[var(--color-tnt-accent)] cursor-pointer"
+            />
+            <span className="text-[var(--color-tnt-text-muted)] text-sm">
+              다음부터 이 창을 보지 않기 (설정에서 다시 켤 수 있어요)
+            </span>
+          </label>
+          <div className="flex gap-2 mt-1">
+            <button
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[var(--color-tnt-bg)] hover:bg-[var(--color-tnt-border)] text-[var(--color-tnt-text-muted)] transition-colors"
+            >
+              유지하기
+            </button>
+            <button
+              onClick={onConfirm}
+              className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[var(--color-tnt-accent)] hover:bg-[var(--color-tnt-accent-strong)] text-white transition-colors"
+            >
+              변경하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export default function DetailModal({ projectId, thumbnails, activeIndex, isOpen, onClose, onSelect, isLoggedIn = false }) {
+  const [renameModal, setRenameModal] = useState(null);
+  const [dontAskAgain, setDontAskAgain] = useState(false);
+  const { renameProject } = useProjectStore();
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
   // 썸네일 다운로드 헬퍼
@@ -215,25 +278,27 @@ export default function DetailModal({ thumbnails, activeIndex, isOpen, onClose, 
 
   const handleDefaultSave = () => {
     if (!isLoggedIn) return;
-    const safeName = (chosen || `thumbnail_${activeIndex + 1}`).replace(/[\/:*?"<>|]/g, '_').slice(0, 80);
+    const safeName = (chosen || `thumbnail_${activeIndex + 1}`).replace(/[\/:*?"<>|]/g, "_").slice(0, 80);
     downloadImage(safeName);
+    if (chosen && usePreferenceStore.getState().renameModalEnabled) setTimeout(() => setRenameModal({ title: chosen }), 500);
   };
 
   const handleCustomSave = () => {
     if (!isLoggedIn) return;
-    // 토글: 켤 때 기본값 prefill
     if (!showCustomInput) {
       setCustomName(chosen || `thumbnail_${activeIndex + 1}`);
     }
     setShowCustomInput((v) => !v);
   };
+
   const handleCustomConfirm = () => {
     if (!isLoggedIn) return;
-    const safeName = customName.trim().replace(/[\/:*?"<>|]/g, '_').slice(0, 100);
+    const safeName = customName.trim().replace(/[\/:*?"<>|]/g, "_").slice(0, 100);
     if (!safeName) return;
     downloadImage(safeName);
     setShowCustomInput(false);
     setCustomName("");
+    if (usePreferenceStore.getState().renameModalEnabled) setTimeout(() => setRenameModal({ title: safeName }), 500);
   };
 
   const [selectedTitle, setSelectedTitle] = useState(null); // index of chosen title
@@ -472,6 +537,33 @@ export default function DetailModal({ thumbnails, activeIndex, isOpen, onClose, 
             </div>
           </div>
         </div>
+        <RenameModal
+          isOpen={!!renameModal}
+          title={renameModal?.title}
+          dontAskAgain={dontAskAgain}
+          setDontAskAgain={setDontAskAgain}
+          onClose={() => {
+            if (dontAskAgain) usePreferenceStore.getState().setRenameModalEnabled(false);
+            setRenameModal(null);
+            setDontAskAgain(false);
+          }}
+          onConfirm={async () => {
+            if (dontAskAgain) usePreferenceStore.getState().setRenameModalEnabled(false);
+            if (!projectId) {
+              setRenameModal(null);
+              setDontAskAgain(false);
+              return;
+            }
+            try {
+              await renameProjectAPI(projectId, renameModal.title);
+              renameProject(projectId, renameModal.title);
+            } catch (e) {
+              console.error("이름 변경 실패:", e);
+            }
+            setRenameModal(null);
+            setDontAskAgain(false);
+          }}
+        />
       </div>
     </div>
   );

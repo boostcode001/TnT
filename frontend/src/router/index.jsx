@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import LandingPage from '../pages/LandingPage';
 import DashboardPage from '../pages/DashboardPage';
-import UploadPage from '../pages/UploadPage';
 import ResultPage from '../pages/ResultPage';
 import SettingsPage from '../pages/SettingsPage';
 import HelpPage from '../pages/HelpPage';
@@ -30,7 +29,6 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/dashboard',         element: <DashboardPage /> },
-      { path: '/upload',            element: <UploadPage /> },
       { path: '/result/:projectId', element: <ResultPage /> },
       { path: '/settings',          element: <SettingsPage /> },
       { path: '/help',              element: <HelpPage /> },

@@ -6,10 +6,7 @@ const useProjectStore = create((set) => ({
   projects: [],
   currentProject: null,
   loading: false,
-  customPrompt: '',
   activePolls: {},
-  setCustomPrompt: (prompt) => set({ customPrompt: prompt }),
-  clearCustomPrompt: () => set({ customPrompt: '' }),
 
   fetchProjects: async () => {
     set({ loading: true });

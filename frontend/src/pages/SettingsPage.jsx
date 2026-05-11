@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 import { authAPI } from '../api/auth';
 import useThemeStore from '../store/useThemeStore';
+import usePreferenceStore from '../store/usePreferenceStore';
 import PasswordChangeModal from '../components/ui/PasswordChangeModal';
 
 // ── 공통 섹션 래퍼 ─────────────────────────────────────────
@@ -48,6 +49,8 @@ export default function SettingsPage() {
   const { user, logout } = useAuthStore();
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
+  const renameModalEnabled = usePreferenceStore((s) => s.renameModalEnabled);
+  const setRenameModalEnabled = usePreferenceStore((s) => s.setRenameModalEnabled);
   const navigate = useNavigate();
 
   // 계정 정보 편집
@@ -187,6 +190,20 @@ export default function SettingsPage() {
           />
           <p className="text-sm text-[var(--color-tnt-text-faint)]">
             켜면 다음 접속부터 시작 화면 없이 바로 대시보드로 이동합니다
+          </p>
+        </div>
+      </Section>
+
+      {/* 섹션 — 결과 페이지 */}
+      <Section title="결과 페이지">
+        <div className="flex flex-col gap-1.5">
+          <Toggle
+            label="썸네일 저장 후 프로젝트 이름 변경 묻기"
+            checked={renameModalEnabled}
+            onChange={setRenameModalEnabled}
+          />
+          <p className="text-sm text-[var(--color-tnt-text-faint)]">
+            끄면 썸네일을 저장해도 프로젝트 이름 변경 안내 창이 더 이상 나타나지 않습니다
           </p>
         </div>
       </Section>
