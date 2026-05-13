@@ -1,15 +1,11 @@
 import os
 import shutil
 import numpy as np
-import subprocess
-import json
-import sys
 from datetime import datetime
 from bson import ObjectId
 from pymongo import MongoClient
 from app.workers.celery_app import celery_app
 from app.core.config import settings
-
 
 
 def convert_to_native(obj):
@@ -21,9 +17,10 @@ def convert_to_native(obj):
         return obj.tolist()
     elif isinstance(obj, dict):
         return {k: convert_to_native(v) for k, v in obj.items()}
-    elif isinstance(obj, list) or isinstance(obj, tuple):
+    elif isinstance(obj, (list, tuple)):
         return [convert_to_native(i) for i in obj]
     return obj
+
 
 def _get_collection():
     client = MongoClient(settings.MONGO_URI)
@@ -31,151 +28,106 @@ def _get_collection():
     return client, db.analysis_jobs
 
 
-def _detect_scenes_safe(video_path):
-    script = f"""
-import sys, json
-sys.path.insert(0, '/app')
-try:
-    from app.ml.processing.scene_detect import detect_scenes
-    scenes = detect_scenes('{video_path}')
-    print(json.dumps(scenes))
-except Exception as e:
-    print(json.dumps([]))
-"""
+def _map_candidates_to_frame_scores(candidates):
+    """
+    새 pipeline의 thumbnail_candidates[] → 기존 MongoDB frame_scores[] 스키마.
+    프론트(RealResultViewV3/DetailModal)는 frame_scores 의 clip_score/importance_score/ocr_count 를
+    3분할 점수 바에 사용. 프론트 무수정 유지 위해 동일 키 이름 보존.
+
+    함정: pipeline.py 의 frame_meta.motion_score 는 실제로는 clip_score 값.
+    pipeline.py build_frame_meta(motion_score=candidate.get('clip_score', 0.0)) 참조.
+    """
+    frame_scores = []
+    for i, c in enumerate(candidates):
+        meta = c.get("frame_meta", {})
+        frame_scores.append({
+            "timestamp": 0.0,
+            "scene_index": i,
+            "score": round(float(c.get("thumbnail_score", 0.0)), 4),
+            "clip_score": float(meta.get("motion_score", 0.0)),
+            "importance_score": float(meta.get("importance_score", 0.0)),
+            "ocr_count": int(meta.get("ocr_count", 0)),
+            "thumbnail_url": c.get("thumbnail_url"),
+            "title_style": c.get("title_style"),
+            "titles": c.get("titles", []),
+        })
+    return frame_scores
+
+
+def _update_projects_on_failure(client_db_uri, db_name, project_id):
+    """v12 7.3 권장 패치 — 실패 시 projects 컬렉션도 failed 동기화."""
     try:
-        result = subprocess.run(
-            [sys.executable, '-c', script],
-            capture_output=True, text=True, timeout=10
+        pc = MongoClient(client_db_uri)
+        pd_db = pc[db_name]
+        pd_db.projects.update_one(
+            {"_id": ObjectId(project_id)},
+            {"$set": {"status": "failed", "updated_at": datetime.utcnow()}}
         )
-        lines = result.stdout.strip().split('\n')
-        for line in reversed(lines):
-            try:
-                return json.loads(line)
-            except:
-                continue
-        return []
-    except:
-        return []
-
-
-def _fallback_scenes(video_path, interval_sec=5):
-    import cv2
-    cap = cv2.VideoCapture(video_path)
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    cap.release()
-    interval = int(fps * interval_sec)
-    scenes = []
-    start = 0
-    while start < total_frames:
-        end = min(start + interval, total_frames)
-        scenes.append([start, end])
-        start = end
-    return scenes
+        pc.close()
+    except Exception:
+        pass
 
 
 @celery_app.task(name="run_analysis_pipeline")
 def run_analysis_pipeline(job_id: str, video_path: str):
     client, col = _get_collection()
     frames_dir = f"/tmp/frames_{job_id}"
+    oid = ObjectId(job_id)
+
     try:
-        oid = ObjectId(job_id)
-        from app.ml.processing.frame_extract import extract_frames
-        from app.ml.processing.ocr_extract import extract_text
-        from app.ml.models.clip_model import calculate_clip_score
-        from app.ml.models.importance_model import calculate_importance
+        # 1단계: 분석 시작
+        col.update_one({"_id": oid}, {"$set": {
+            "status": "processing",
+            "pipeline_step": "scene_detect"
+        }})
 
-        # 1단계: 장면 분할
-        col.update_one({"_id": oid}, {"$set": {"status": "processing", "pipeline_step": "scene_detect"}})
-        try:
-            scenes = _detect_scenes_safe(video_path)
-            if not scenes:
-                raise ValueError("Scene detection returned empty.")
-        except Exception as e:
-            print(f"[Fallback] SceneDetect 실패 ({e}), 기본 추출기로 전환")
-            scenes = _fallback_scenes(video_path)
+        # 2단계: 새 tnt_engine pipeline 호출 (1회)
+        # 내부: Whisper → 1차 프레임 추출 → 기본 점수 → 2차 정밀(CLIP/importance/OCR)
+        # → 최종 랭킹 → GPT-4o-mini 제목 생성 → CLIP 제목 재랭킹
+        from app.tnt_engine.pipeline import process_video
 
-        # 2단계: 프레임 추출
-        col.update_one({"_id": oid}, {"$set": {"pipeline_step": "embedding"}})
-        raw_frames, _ = extract_frames(video_path, output_folder=frames_dir)
-
-        os.makedirs(frames_dir, exist_ok=True)
-        frame_paths = []
-        for i, frame in enumerate(raw_frames):
-            new_path = f"{frames_dir}/scene_{i}.jpg"
-            if os.path.exists(frame):
-                shutil.move(frame, new_path)
-                frame_paths.append(new_path)
-
-        # 3단계: 점수 계산
-        col.update_one({"_id": oid}, {"$set": {"pipeline_step": "scoring"}})
-        clip_scores = []
-        importance_scores = []
-        ocr_counts = []
-
-        for frame in frame_paths:
-            clip = calculate_clip_score(frame, "youtube thumbnail")
-            importance = calculate_importance(frame)
-            ocr_raw = extract_text(frame)
-            ocr_filtered = [t for t in ocr_raw.split() if len(t) > 1]
-            clip_scores.append(clip)
-            importance_scores.append(importance)
-            ocr_counts.append(len(ocr_filtered))
-
-        # 4단계: LightGBM 랭킹 (실패 시 직접 계산으로 우회)
-        features = [[clip_scores[i], ocr_counts[i], importance_scores[i]] for i in range(len(frame_paths))]
-        try:
-            from app.ml.ranking.lightgbm_ranker import rank_scenes
-            scores = rank_scenes(features)
-            if scores.max() == 0:
-                raise ValueError("scores all zero")
-        except Exception as e:
-            print(f"[Fallback] LightGBM 실패 ({e}), 직접 계산으로 전환")
-            scores = np.array([
-                (clip_scores[i] / 30.0) * 0.5 +
-                (min(importance_scores[i] / 20.0, 1.0)) * 0.4 +
-                (min(ocr_counts[i] / 50.0, 1.0)) * 0.1
-                for i in range(len(frame_paths))
-            ]) if frame_paths else np.array([])
-
-        sorted_idx = np.argsort(scores)[::-1]
-
-        # 5단계: 썸네일 저장
         static_dir = "/app/static/thumbnails"
         os.makedirs(static_dir, exist_ok=True)
 
-        top_thumbnail_url = None
-        frame_scores = []
+        result = process_video(
+            video_path=video_path,
+            output_dir=static_dir,
+            frame_dir=frames_dir,
+            job_id=str(job_id),
+            interval_sec=5,
+            top_stage2=10,
+            top_thumbnails=3,
+        )
 
-        for rank, idx in enumerate(sorted_idx[:10]):
-            score = float(scores[idx]) if len(scores) > idx else 0.0
-            frame_scores.append({
-                "timestamp": round(idx * 2.0, 1),
-                "scene_index": idx,
-                "score": round(min(score, 1.0), 2),
-                "clip_score": float(clip_scores[idx]) if idx < len(clip_scores) else 0.0,
-                "importance_score": float(importance_scores[idx]) if idx < len(importance_scores) else 0.0,
-                "ocr_count": int(ocr_counts[idx]) if idx < len(ocr_counts) else 0,
-            })
-            if rank == 0 and idx < len(frame_paths):
-                thumb_filename = f"{job_id}_top1.jpg"
-                thumb_path = f"{static_dir}/{thumb_filename}"
-                shutil.copy(frame_paths[idx], thumb_path)
-                top_thumbnail_url = f"/static/thumbnails/{thumb_filename}"
+        if not result.get("success"):
+            raise RuntimeError(f"pipeline 실패: {result.get('message', 'unknown')}")
 
-        # 6단계: 완료
+        # 3단계: 결과 스키마 매핑
+        candidates = result.get("thumbnail_candidates", [])
+        frame_scores = _map_candidates_to_frame_scores(candidates)
+        top_thumbnail_url = candidates[0].get("thumbnail_url") if candidates else None
+
+        # 4단계: MongoDB 업데이트 (완료)
         col.update_one({"_id": oid}, {"$set": {
             "status": "done",
             "pipeline_step": "done",
             "completed_at": datetime.utcnow(),
             "result": convert_to_native({
-                "scene_count": len(scenes),
-                "frame_count": len(frame_paths),
+                "scene_count": result.get("stage2_count", 0),
+                "frame_count": result.get("frame_count", 0),
                 "frame_scores": frame_scores,
                 "top_thumbnail_url": top_thumbnail_url,
+                # 프론트 호환: result.titles 는 평문 string list (DetailModal/RealResultViewV3 옛 가정)
+                "titles": [t.get("title", "") if isinstance(t, dict) else str(t)
+                           for t in result.get("titles", [])],
+                # 원본 dict 형식은 별도 필드에 보존 (rank/clip_score 노출 필요할 때 사용)
+                "titles_detailed": result.get("titles", []),
+                "whisper_summary": result.get("whisper_summary", ""),
+                "title_context": result.get("title_context", {}),
             })
         }})
 
+        # 5단계: projects 컬렉션 동기화
         job_doc = col.find_one({"_id": oid})
         if job_doc and job_doc.get("project_id"):
             pc = MongoClient(settings.MONGO_URI)
@@ -192,11 +144,22 @@ def run_analysis_pipeline(job_id: str, video_path: str):
 
     except Exception:
         col.update_one({"_id": oid}, {"$set": {"status": "failed"}})
+        # v12 7.3 권장 패치 동시 적용
+        try:
+            job_doc = col.find_one({"_id": oid})
+            if job_doc and job_doc.get("project_id"):
+                _update_projects_on_failure(
+                    settings.MONGO_URI,
+                    settings.DB_NAME,
+                    job_doc["project_id"]
+                )
+        except Exception:
+            pass
         raise
+
     finally:
         if os.path.exists(video_path):
             os.remove(video_path)
         if os.path.exists(frames_dir):
             shutil.rmtree(frames_dir)
         client.close()
-# 이 줄은 무시 (EOF 확인용)
