@@ -44,9 +44,15 @@ def _map_candidates_to_frame_scores(candidates):
             "timestamp": 0.0,
             "scene_index": i,
             "score": round(float(c.get("thumbnail_score", 0.0)), 4),
+            # raw 값 (디버깅/안전망용 — 백엔드에서 breakdown 안 보낼 때 프론트 폴백)
             "clip_score": float(meta.get("motion_score", 0.0)),
             "importance_score": float(meta.get("importance_score", 0.0)),
             "ocr_count": int(meta.get("ocr_count", 0)),
+            # 팀원 ML 인수인계 결정: 백엔드 단일 공식 (CLIP×0.5+Imp×0.4+OCR×0.1)
+            # breakdown {clip, importance, ocr} → 프론트에서 그대로 표시 (만점 50/40/10)
+            # raw {clip_score, importance_score, ocr_count} → 디버깅용
+            "breakdown": c.get("breakdown"),
+            "raw": c.get("raw"),
             "thumbnail_url": c.get("thumbnail_url"),
             "title_style": c.get("title_style"),
             "titles": c.get("titles", []),

@@ -6,11 +6,11 @@ import LoadingSkeleton from "../components/LoadingSkeleton";
 import ImageSet from "../components/ImageSet";
 import RealResultView from "../components/RealResultViewV3";
 
-// 무한 폴링 방지: 최대 60회(약 2분) 이후 타임아웃 처리
-const MAX_POLL_COUNT = 60;
+// 무한 폴링 방지: 최대 300회(약 10분) 이후 타임아웃 처리. 긴 영상(15분+) 대응
+const MAX_POLL_COUNT = 300;
 
 export default function WorkContent({ workTitle, jobId, onResult }) {
-  // loading: 분석 중 / done: 완료 / failed: 실패
+  // loading: 분석 중 / done: 완료 / failed: 진짜 실패 / timeout: 폴링 한계 초과 (백엔드는 진행 중일 수 있음)
   const [status, setStatus] = useState("loading");
   // 현재 파이프라인 단계 (씬감지 / 임베딩 / 스코어링)
   const [pipelineStep, setPipelineStep] = useState(null);
@@ -55,8 +55,8 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
           return;
         }
       }
-      // 최대 횟수 초과 시 타임아웃으로 failed 처리
-      if (!cancelled && pollCount >= MAX_POLL_COUNT) setStatus("failed");
+      // 최대 횟수 초과: failed 아님 — 백엔드는 계속 분석 중일 수 있음
+      if (!cancelled && pollCount >= MAX_POLL_COUNT) setStatus("timeout");
     };
 
     poll();
@@ -131,6 +131,12 @@ export default function WorkContent({ workTitle, jobId, onResult }) {
 
               {status === "failed" && (
                 <p className="text-red-500 text-xs">분석 중 오류가 발생했습니다.</p>
+              )}
+
+              {status === "timeout" && (
+                <p className="text-[var(--color-tnt-text-muted)] text-xs">
+                  분석이 예상보다 오래 걸리고 있어요. 사이드바에서 다시 눌러 결과를 확인해주세요.
+                </p>
               )}
 
               {status === "done" && (

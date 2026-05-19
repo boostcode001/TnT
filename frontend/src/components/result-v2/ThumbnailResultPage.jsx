@@ -38,7 +38,6 @@ function ScoreBar({ label, value, max }) {
         <span className="text-[17px] font-medium text-[var(--color-tnt-text)]">{label}</span>
         <span className="font-mono text-[16px] tabular-nums text-[var(--color-tnt-text)]">
           <span className="text-[var(--color-tnt-text)] font-semibold">{value}</span>
-          <span className="text-[var(--color-tnt-text-disabled)]"> / {max}</span>
         </span>
       </div>
       <div className="h-2.5 w-full rounded-full bg-[var(--color-tnt-border)] overflow-hidden">
@@ -172,7 +171,7 @@ function ThumbnailCard({ thumbnail, onClick }) {
           <div className="text-[14px] text-[var(--color-tnt-text-muted)] mb-0.5">추천 점수</div>
           <div className="font-mono tabular-nums">
             <span className="text-[28px] font-semibold text-[var(--color-tnt-text)]">{thumbnail.score}</span>
-            <span className="text-[16px] text-[var(--color-tnt-text-disabled)]"> / 100</span>
+            <span className="text-[16px] text-[var(--color-tnt-text-disabled)]"> 점</span>
           </div>
         </div>
         <span className="text-[14px] text-[var(--color-tnt-text-muted)] group-hover:text-[oklch(0.45_0.12_250)] transition-colors">
@@ -225,10 +224,10 @@ function FrameScoreTable({ frames }) {
               <th className="px-6 py-3 font-medium">순위</th>
               <th className="px-6 py-3 font-medium">프레임</th>
               <th className="px-6 py-3 font-medium">타임스탬프</th>
-              <th className="px-6 py-3 font-medium text-right">내용</th>
-              <th className="px-6 py-3 font-medium text-right">시각</th>
-              <th className="px-6 py-3 font-medium text-right">OCR</th>
-              <th className="px-6 py-3 font-medium text-right">총점</th>
+              <th className="px-6 py-3 font-medium text-right">내용 적합성</th>
+              <th className="px-6 py-3 font-medium text-right">시각적 임팩트</th>
+              <th className="px-6 py-3 font-medium text-right">OCR 정보</th>
+              <th className="px-6 py-3 font-medium text-right">추천 점수</th>
             </tr>
           </thead>
           <tbody className="text-[16px] text-[var(--color-tnt-text)]">

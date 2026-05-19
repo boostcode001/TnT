@@ -57,7 +57,7 @@ const useProjectStore = create((set) => ({
 
     let pollCount = 0;
     let isFirstPoll = true;
-    const MAX_POLL = 60;
+    const MAX_POLL = 300;  // 약 10분 (2초 간격) — 긴 영상 대응
 
     const poll = async () => {
       while (pollCount < MAX_POLL) {

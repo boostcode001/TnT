@@ -40,7 +40,6 @@ function ScoreBar({ label, value, max }) {
         <span className="text-[17px] font-medium text-[var(--color-tnt-text)]">{label}</span>
         <span className="font-mono text-[16px] tabular-nums text-[var(--color-tnt-text)]">
           <span className="text-[var(--color-tnt-text)] font-semibold">{value}</span>
-          <span className="text-[var(--color-tnt-text-disabled)]"> / {max}</span>
         </span>
       </div>
       <div className="h-2.5 w-full rounded-full bg-[var(--color-tnt-border)] overflow-hidden">
@@ -525,8 +524,7 @@ export default function DetailModal({ projectId, thumbnails, activeIndex, isOpen
                 상세 분석
               </h2>
               <p className="text-[15px] text-[var(--color-tnt-text-muted)] font-mono tabular-nums">
-                총점 <span className="text-[var(--color-tnt-text)] font-semibold text-[18px]">{thumbnail.score}</span>
-                <span className="text-[var(--color-tnt-text-disabled)]"> / 100</span>
+                추천 점수 <span className="text-[var(--color-tnt-text)] font-semibold text-[18px]">{thumbnail.score}</span>점
               </p>
             </div>
 

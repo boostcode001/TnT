@@ -345,6 +345,8 @@ def process_video(
             "thumbnail_url": make_static_url(final_thumbnail_path),
             "raw_thumbnail_path": raw_thumbnail_path,
             "thumbnail_score": float(candidate.get("final_score", 0.0)),
+            "breakdown": candidate.get("breakdown"),
+            "raw": candidate.get("raw"),
             "title_style": normalized_style,
             "titles": titles_payload,
             "frame_meta": frame_meta
