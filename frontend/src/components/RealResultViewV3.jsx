@@ -1,24 +1,14 @@
-import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import ThumbnailResultPage from "./result-v2/ThumbnailResultPage";
 import useProjectStore from "../store/useProjectStore";
 import useAuthStore from "../store/useAuthStore";
-import { generateTitlesAPI } from "../api/index";
 
 export default function RealResultViewV3({ result }) {
   const { projectId } = useParams();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const isRestoring = useAuthStore((s) => s.isRestoring);
 
-  const [titles, setTitles] = useState([]);
-
-  useEffect(() => {
-    if (!result?.frame_scores?.length) return;
-    if (isRestoring || !isLoggedIn) return;
-    generateTitlesAPI(result.job_id)
-      .then((res) => setTitles(res.data.titles ?? []))
-      .catch(() => {});
-  }, [result, isRestoring, isLoggedIn]);
+  // v14: 백엔드 frame_scores[i].titles에 카드별 5개 제목 포함 — generateTitlesAPI 호출 불필요
 
   const top3 = [...result.frame_scores].sort((a, b) => b.score - a.score).slice(0, 3);
 
@@ -38,7 +28,7 @@ export default function RealResultViewV3({ result }) {
       timestamp: s.timestamp + "s",
       frameIndex: s.scene_index,
       breakdown: { content: bk.clip, visual: bk.importance, ocr: bk.ocr },
-      titles: !isLoggedIn || isRestoring ? [] : titles,
+      titles: !isLoggedIn || isRestoring ? [] : (s.titles || []).map(t => typeof t === "string" ? t : t.title).filter(Boolean),
     };
   });
 

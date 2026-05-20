@@ -24,7 +24,8 @@ export default function VideoPreview({ file, onReset }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
 
   const objectUrl = useMemo(() => URL.createObjectURL(file), [file]);
-  const overSize = file.size > MAX_BYTES;
+  // 로그인 사용자는 용량 제한 해제 (비로그인만 500MB 제한)
+  const overSize = !isLoggedIn && file.size > MAX_BYTES;
 
   const handleToggle = async (next) => {
     if (!next) {

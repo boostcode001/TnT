@@ -1,24 +1,27 @@
 import { useRef, useState } from 'react';
+import useAuthStore from '../../store/useAuthStore';
 
 const MAX_BYTES = 500 * 1024 * 1024; // 500 MB
-const ALLOWED_TYPES = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
+const ALLOWED_TYPES = ['video/mp4'];
 
-function validate(file) {
+function validate(file, isLoggedIn) {
   if (!ALLOWED_TYPES.includes(file.type))
-    return '지원하지 않는 파일 형식입니다. (MP4 · MOV · AVI만 가능)';
-  if (file.size > MAX_BYTES)
+    return '지원하지 않는 파일 형식입니다. (MP4만 가능)';
+  // 로그인 사용자는 용량 제한 해제 (비로그인만 500MB 제한)
+  if (!isLoggedIn && file.size > MAX_BYTES)
     return `파일 크기가 너무 큽니다. (최대 500MB, 현재 ${(file.size / 1024 / 1024).toFixed(1)}MB)`;
   return null;
 }
 
 export default function DropZone({ onFileSelect }) {
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
 
   const handleFile = (file) => {
     if (!file) return;
-    const err = validate(file);
+    const err = validate(file, isLoggedIn);
     if (err) { setError(err); return; }
     setError('');
     onFileSelect(file);
@@ -60,7 +63,9 @@ export default function DropZone({ onFileSelect }) {
           <p className="text-[var(--color-tnt-text)] text-lg font-medium">
             {dragging ? '여기에 파일을 놓으세요' : '영상 파일을 드래그하거나 선택하세요'}
           </p>
-          <p className="text-[var(--color-tnt-text-faint)] text-base">MP4 · MOV · AVI (최대 500MB)</p>
+          <p className="text-[var(--color-tnt-text-faint)] text-base">
+            MP4 {isLoggedIn ? "(용량 제한 없음)" : "(비회원 최대 500MB)"}
+          </p>
         </div>
 
         <button

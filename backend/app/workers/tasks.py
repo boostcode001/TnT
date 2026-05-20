@@ -108,6 +108,26 @@ def run_analysis_pipeline(job_id: str, video_path: str):
         if not result.get("success"):
             raise RuntimeError(f"pipeline 실패: {result.get('message', 'unknown')}")
 
+        # 2.5단계: 썸네일 후처리 — 보정 효과만 적용 (강조문구 X)
+        # pipeline.py는 보정 없이 원본을 저장하므로 어댑터에서 후처리.
+        # enhance_thumbnail_with_text(emphasis_text=None) → basic + vignette + face emphasis만.
+        from app.tnt_engine.processing.thumbnail_enhancer import enhance_thumbnail_with_text
+        print("[enhance] 보정 후처리 시작")
+        for c in result.get("thumbnail_candidates", []):
+            try:
+                final_path = c.get("thumbnail_path")
+                if final_path and os.path.exists(final_path):
+                    enhance_thumbnail_with_text(
+                        input_path=final_path,
+                        output_path=final_path,
+                        emphasis_text=None,
+                    )
+                    print(f"[enhance] OK: {final_path}")
+                else:
+                    print(f"[enhance] SKIP (파일 없음): {final_path}")
+            except Exception as enhance_err:
+                print(f"[enhance] FAIL (원본 유지): {enhance_err}")
+
         # 3단계: 결과 스키마 매핑
         candidates = result.get("thumbnail_candidates", [])
         frame_scores = _map_candidates_to_frame_scores(candidates)
