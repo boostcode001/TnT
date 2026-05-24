@@ -7,7 +7,7 @@ import ImageSet from "../components/ImageSet";
 import RealResultView from "../components/RealResultViewV3";
 
 // 무한 폴링 방지: 최대 300회(약 10분) 이후 타임아웃 처리. 긴 영상(15분+) 대응
-const MAX_POLL_COUNT = 300;
+const MAX_POLL_COUNT = 450;
 
 export default function WorkContent({ workTitle, jobId, onResult }) {
   // loading: 분석 중 / done: 완료 / failed: 진짜 실패 / timeout: 폴링 한계 초과 (백엔드는 진행 중일 수 있음)
