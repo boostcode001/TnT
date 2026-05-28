@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { EllipsisVertical, Star } from 'lucide-react';
 import useProjectStore from '../store/useProjectStore';
 import useAuthStore from '../store/useAuthStore';
+import { renameProjectAPI, deleteProjectAPI } from '../api/index';
 import DropZone from '../components/upload/DropZone';
 import VideoPreview from '../components/upload/VideoPreview';
 
@@ -32,12 +34,84 @@ function StatusBadge({ status }) {
   );
 }
 
-// ── ProjectCard ────────────────────────────────────────────
-function ProjectCard({ project, onClick }) {
+// ── 카드 컨텍스트 메뉴 ──────────────────────────────────────
+const cardMenuItemCls = 'flex items-center gap-2 w-full px-4 py-2 text-xs text-[var(--color-tnt-text)] hover:bg-[var(--color-tnt-border)] transition-colors text-left';
+
+function CardMenu({ project, onRename, onDelete, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [onClose]);
+  const { toggleFavorite } = useProjectStore();
   return (
     <div
-      onClick={onClick}
+      ref={ref}
+      onClick={(e) => e.stopPropagation()}
+      className="absolute bottom-9 right-2 z-30 bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-xl shadow-xl py-1 min-w-[150px]"
+    >
+      <button onClick={() => { toggleFavorite(project.id); onClose(); }} className={cardMenuItemCls}>
+        ★ {project.favorite ? '즐겨찾기 해제' : '즐겨찾기'}
+      </button>
+      <button onClick={() => { onRename(project); onClose(); }} className={cardMenuItemCls}>
+        ✏️ 이름 변경
+      </button>
+      <hr className="border-[var(--color-tnt-border)] my-1" />
+      <button onClick={() => { onDelete(project); onClose(); }} className={`${cardMenuItemCls} text-red-400 hover:text-red-300`}>
+        🗑️ 삭제
+      </button>
+    </div>
+  );
+}
+
+// ── 삭제 확인 모달 ──────────────────────────────────────────
+function CardDeleteConfirm({ project, onConfirm, onCancel }) {
+  return (
+    <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/60" onClick={onCancel}>
+      <div className="relative w-full max-w-[360px] mx-4 bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)] rounded-2xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <h3 className="text-sm font-bold text-[var(--color-tnt-text)] mb-2">정말 삭제하시겠습니까?</h3>
+        <p className="text-xs text-[var(--color-tnt-text-muted)] mb-5">'{project.name}' 프로젝트가 영구적으로 삭제됩니다.</p>
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCancel} className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--color-tnt-border)] hover:bg-[var(--color-tnt-border-strong)] text-[var(--color-tnt-text)] transition-colors">취소</button>
+          <button onClick={onConfirm} className="px-4 py-2 rounded-lg text-xs font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">삭제</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── ProjectCard ────────────────────────────────────────────
+function ProjectCard({ project, onClick }) {
+  const { renameProject, removeProject } = useProjectStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState(project.name);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const handleRenameSubmit = async () => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed === project.name) { setIsRenaming(false); return; }
+    try {
+      await renameProjectAPI(project.id, trimmed);
+      renameProject(project.id, trimmed);
+    } catch {}
+    setIsRenaming(false);
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteProjectAPI(project.id);
+      removeProject(project.id);
+    } catch {}
+    setDeleteOpen(false);
+  };
+
+  return (
+    <div
+      onClick={() => !isRenaming && !menuOpen && onClick()}
       className="
+        relative
         bg-[var(--color-tnt-surface)] border border-[var(--color-tnt-border)]
         hover:border-2 hover:border-[var(--color-tnt-accent)]
         rounded-xl p-5 cursor-pointer
@@ -46,13 +120,58 @@ function ProjectCard({ project, onClick }) {
       "
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-xs font-semibold text-[var(--color-tnt-text)] line-clamp-2 flex-1">
-          {project.name}
-        </h3>
+        {isRenaming ? (
+          <input
+            autoFocus
+            value={renameValue}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleRenameSubmit();
+              if (e.key === 'Escape') { setIsRenaming(false); setRenameValue(project.name); }
+            }}
+            onBlur={handleRenameSubmit}
+            className="flex-1 bg-[var(--color-tnt-bg)] border border-[var(--color-tnt-accent)] rounded px-2 py-1 text-xs text-[var(--color-tnt-text)] outline-none"
+          />
+        ) : (
+          <h3 className="text-xs font-semibold text-[var(--color-tnt-text)] line-clamp-2 flex-1 flex items-center gap-1">
+            {project.favorite && <Star size={12} className="fill-yellow-400 text-yellow-400 shrink-0" />}
+            {project.name}
+          </h3>
+        )}
         <StatusBadge status={getStatus(project)} />
       </div>
       <p className="text-xs text-[var(--color-tnt-text-faint)]">🖼 썸네일 {project.thumbnail_count}개</p>
-      <p className="text-xs text-[var(--color-tnt-text-faint)] mt-auto">{formatDate(project.created_at)}</p>
+
+      {/* 하단: 날짜(좌) + 삼점 메뉴(우) */}
+      <div className="flex items-center justify-between mt-auto">
+        <p className="text-xs text-[var(--color-tnt-text-faint)]">{formatDate(project.created_at)}</p>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
+          className="text-[var(--color-tnt-text-muted)] hover:text-[var(--color-tnt-text)] p-1.5 rounded-lg hover:bg-[var(--color-tnt-border)] transition-colors"
+          aria-label="프로젝트 메뉴"
+        >
+          <EllipsisVertical size={22} />
+        </button>
+      </div>
+
+      {menuOpen && (
+        <CardMenu
+          project={project}
+          onClose={() => setMenuOpen(false)}
+          onRename={(p) => { setIsRenaming(true); setRenameValue(p.name); }}
+          onDelete={() => setDeleteOpen(true)}
+        />
+      )}
+
+      {deleteOpen && (
+        <CardDeleteConfirm
+          project={project}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteOpen(false)}
+        />
+      )}
     </div>
   );
 }
