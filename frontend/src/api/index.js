@@ -9,6 +9,7 @@ export const registerAPI = (username, password) =>
 export const getProjectsAPI = () => client.get("/projects");
 export const createProjectAPI = (name) => client.post("/projects", { name });
 export const renameProjectAPI = (id, name) => client.patch(`/projects/${id}`, { name });
+export const favoriteProjectAPI = (id, favorite) => client.patch(`/projects/${id}`, { favorite });
 export const deleteProjectAPI = (id) => client.delete(`/projects/${id}`);
 
 export const startAnalysisAPI = (projectId, file, onProgress) => {

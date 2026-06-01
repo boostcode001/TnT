@@ -40,18 +40,27 @@ async def create_project(project: ProjectCreate, current_user: UserResponse = De
     return {"id": str(result.inserted_id), "name": project.name}
 
 
-# PATCH /projects/{project_id} — 프로젝트 이름 변경
+# PATCH /projects/{project_id} — 프로젝트 이름 변경 / 즐겨찾기 토글
 @router.patch("/projects/{project_id}")
 async def update_project(project_id: str, project: ProjectUpdate, current_user: UserResponse = Depends(get_current_user)):
+    # 변경할 필드만 동적으로 모음 (이름/즐겨찾기 둘 중 하나, 또는 둘 다)
+    update_fields = {"updated_at": datetime.utcnow()}
+    if project.name is not None:
+        update_fields["name"] = project.name
+    if project.favorite is not None:
+        update_fields["favorite"] = project.favorite
+    # 변경할 게 하나도 없으면 400
+    if len(update_fields) == 1:  # updated_at만 있는 경우
+        raise HTTPException(status_code=400, detail="No fields to update")
     # user_id 조건을 함께 걸어 다른 유저의 프로젝트를 수정하지 못하도록 방어
     result = await db.projects.update_one(
         {"_id": ObjectId(project_id), "user_id": current_user.id},
-        {"$set": {"name": project.name, "updated_at": datetime.utcnow()}}
+        {"$set": update_fields}
     )
     # matched_count가 0이면 프로젝트가 없거나 권한 없음
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Project not found")
-    return {"id": project_id, "name": project.name}
+    return {"id": project_id, **{k: v for k, v in update_fields.items() if k != "updated_at"}}
 
 
 # DELETE /projects/{project_id} — 프로젝트 삭제

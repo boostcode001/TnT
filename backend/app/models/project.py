@@ -7,14 +7,16 @@ from datetime import datetime
 class ProjectCreate(BaseModel):
     name: str
 
-# 프로젝트 이름 변경 요청 바디
+# 프로젝트 수정 요청 바디 (이름 또는 즐겨찾기)
 class ProjectUpdate(BaseModel):
-    name: str
+    name: Optional[str] = None
+    favorite: Optional[bool] = None
 
 # 프로젝트 목록/상세 응답 스키마
 class ProjectResponse(BaseModel):
     id: str
     name: str
     thumbnail_count: int   # 추출된 썸네일 수 (분석 완료 후 업데이트)
+    favorite: bool = False  # 즐겨찾기 여부
     created_at: datetime
     updated_at: datetime

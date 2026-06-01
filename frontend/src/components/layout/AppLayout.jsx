@@ -356,7 +356,7 @@ function Sidebar({ sidebarOpen }) {
     active ? 'text-[var(--color-tnt-accent-strong)]' : 'text-[var(--color-tnt-text-muted)]',
   ].join(' ');
 
-  const sectionLabelCls = 'text-[10px] text-[var(--color-tnt-text-faint)] uppercase tracking-wider px-2 py-1 whitespace-nowrap';
+  const sectionLabelCls = 'text-[15px] text-[var(--color-tnt-text-faint)] uppercase tracking-wider px-2 py-1 whitespace-nowrap';
 
   // 즐겨찾기 / 최근 항목 분리
   const favorites = projects.filter((p) => p.favorite);
@@ -490,10 +490,10 @@ function Sidebar({ sidebarOpen }) {
           {user && (
             <div className="mt-2">
               <div className="group flex items-center justify-between px-3 py-1.5">
-                <span className="text-xs text-[var(--color-tnt-text-faint)] uppercase tracking-wider">최근 항목</span>
+                <span className="text-[15px] text-[var(--color-tnt-text-faint)] uppercase tracking-wider mr-3 whitespace-nowrap">최근 항목</span>
                 <button
                   onClick={() => setRecentHidden((v) => !v)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-[var(--color-tnt-text-faint)] hover:text-[var(--color-tnt-text)]"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity text-[15px] text-[var(--color-tnt-text-faint)] hover:text-[var(--color-tnt-text)] whitespace-nowrap"
                 >
                   {recentHidden ? '펼치기' : '숨기기'}
                 </button>
